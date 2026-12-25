@@ -545,4 +545,5 @@
 - [x] execution reference در snapshot occurrence ذخیره می‌شود؛ migration SQLite نسخهٔ ۴ ستون nullable متناظر را اضافه می‌کند.
 - [x] وضعیت terminal موفق/ناموفق به occurrence منتقل می‌شود.
 - [x] نتیجهٔ نامعلوم قرنطینه می‌شود و dispatcher اجرای دوم خودکار آغاز نمی‌کند.
-- [ ] daemon، worker pool، wake-up مغز و reconciliation تعاملی/مدیریتی هنوز پیاده‌سازی نشده‌اند؛ زیرگام ۵د-۲ برای reconciliation صریح است.
+- [x] زیرگام ۵د-۲: بازرسی فقط‌خواندنی occurrenceهای قرنطینه‌شده و تطبیق با execution از طریق شناسهٔ ذخیره‌شده یا کلید idempotency محدود به پروژه/گردش‌کار؛ تطبیق نسخهٔ workflow و ورودی نیز الزامی است.
+- [ ] settlement صریح و مجازشدهٔ نتیجه‌های terminal، daemon، worker pool و wake-up مغز هنوز پیاده‌سازی نشده‌اند؛ settlement حسابرسی‌پذیر زیرگام ۵د-۳ است.

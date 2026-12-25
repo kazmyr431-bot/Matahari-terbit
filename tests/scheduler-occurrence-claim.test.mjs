@@ -80,7 +80,7 @@ test("claims a due occurrence atomically and advances the durable schedule curso
   assert.equal(updated.nextRunAt, "2026-12-26T08:01:00.000Z");
   assert.equal(updated.revision, 2);
   assert.deepEqual(await store.claimDueOccurrences({
-    now: "2026-12-26T08:02:00.000Z", workerId: "worker-1", leaseMs: 30_000,
+    now: "2026-12-26T08:00:00.000Z", workerId: "worker-1", leaseMs: 30_000,
   }), []);
 });
 

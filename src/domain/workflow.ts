@@ -90,6 +90,22 @@ export interface CredentialReference {
   updatedAt: string;
 }
 
+export interface WorkflowActorRef {
+  kind: "human" | "agent" | "system";
+  id: string;
+}
+
+export type WorkflowPermission =
+  | "create" | "edit" | "validate" | "publish" | "activate"
+  | "deactivate" | "execute" | "cancel" | "inspect";
+
+export interface WorkflowAccessPolicy {
+  human: WorkflowPermission[];
+  agent: WorkflowPermission[];
+  system: WorkflowPermission[];
+  requireHumanApprovalFor: WorkflowPermission[];
+}
+
 export interface WorkflowDefinition {
   id: WorkflowVersionId;
   workflowId: WorkflowId;
@@ -98,7 +114,7 @@ export interface WorkflowDefinition {
   edges: WorkflowEdge[];
   triggers: WorkflowTrigger[];
   createdAt: string;
-  createdBy: string;
+  createdBy: WorkflowActorRef;
 }
 
 export type ExecutionStatus =
@@ -117,6 +133,7 @@ export interface WorkflowExecution {
   status: ExecutionStatus;
   triggerKind: TriggerKind;
   idempotencyKey?: string;
+  requestedBy: WorkflowActorRef;
   input: JsonValue;
   output?: JsonValue;
   error?: { code: string; message: string };
@@ -207,6 +224,11 @@ export function validateWorkflowDefinition(
     add("version", "invalid_version", "Version must be a positive integer.");
   }
   if (!isIsoDate(value.createdAt)) add("createdAt", "invalid_datetime", "createdAt must be an ISO-8601 datetime.");
+  if (!isRecord(value.createdBy)
+    || !["human", "agent", "system"].includes(String(value.createdBy.kind))
+    || !isNonEmptyString(value.createdBy.id)) {
+    add("createdBy", "invalid_actor", "createdBy must identify a human, agent, or system actor.");
+  }
   if (!Array.isArray(value.nodes)) add("nodes", "invalid_type", "nodes must be an array.");
   if (!Array.isArray(value.edges)) add("edges", "invalid_type", "edges must be an array.");
   if (!Array.isArray(value.triggers)) add("triggers", "invalid_type", "triggers must be an array.");

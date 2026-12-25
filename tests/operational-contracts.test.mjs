@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  createOperationalAuditEvent,
+  createHealthObservation,\n  createOperationalAuditEvent,
   evaluateOperationalPolicy,
   OPERATIONAL_CONTRACT_VERSION,
   transitionOperationalState,
@@ -78,6 +78,19 @@ test("rejects illegal state transitions and malformed versioned snapshots", () =
   }), /transition is invalid/);
 });
 
+test("validates health observations and preserves unknown as a distinct state", () => {
+  const observation = createHealthObservation({
+    schemaVersion: 1, observationId: "health-1", subjectType: "service",
+    subjectId: "primary-brain", status: "unknown", observedAt: now,
+    observer: { kind: "robot_guard", id: "guard-1" },
+    checkName: "provider-quota", correlationId: "corr-health",
+  });
+  assert.equal(observation.status, "unknown");
+  assert.throws(() => createHealthObservation({
+    ...observation, status: "healthy", latencyMs: -1,
+  }), /Health observation/);
+});
+
 test("validates and detaches append-ready audit event data", () => {
   const data = { status: "healthy", details: ["probe-a"] };
   const event = createOperationalAuditEvent({
@@ -143,6 +156,19 @@ test("model cannot alter policy, access secrets or elevate privileges", () => {
       approvedBy: "owner", approvedAt: now,
     },
   })).decision, "allow");
+});
+
+test("local-only data cannot be exported or published without a permitted destination", () => {
+  assert.equal(evaluateOperationalPolicy(request({
+    action: "public_publish",
+    ownerApproval: {
+      approvalId: "approval-public", approvedRequestId: "request-1",
+      approvedBy: "owner", approvedAt: now,
+    },
+  })).reason, "privacy_boundary");
+  assert.equal(evaluateOperationalPolicy(request({
+    action: "data_export", destinationTier: "online_eligible",
+  })).reason, "privacy_boundary");
 });
 
 test("policy gate blocks privacy downgrade and operational actions during timed rest", () => {

@@ -1,7 +1,10 @@
 # Durable Scheduler Configuration and Owner Control
 
 ## Status
-Substep 5A implementation; CI verification pending.
+Substep 5A completed and CI-verified on commit `ede6f5cfcf4a3c5d0a672f6978554fcc949213eb`.
+
+- Push CI: https://github.com/kazmyr431-bot/Matahari-terbit/actions/runs/51844612133
+- Pull Request CI: https://github.com/kazmyr431-bot/Matahari-terbit/actions/runs/51844618681
 
 ## Scope
 This delivery creates the durable configuration boundary for the independent scheduler. It is intentionally not a running scheduler daemon.

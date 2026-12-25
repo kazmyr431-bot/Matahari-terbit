@@ -117,8 +117,12 @@ README مخزن n8n مجوز Sustainable Use License و Enterprise License را 
 - ۴ج-۳ resume از checkpoint روی commit bbefe74b49ad08e622d309488b54c3944b9a61ab با CIهای Push #108 و PR #108 موفق تأیید شد.
 - ۴د-۱ قرارداد AbortSignal و لغو cooperative روی commit 1e6cd0a8a22ff3d7bc7ef546d792ecf28aa098a5 با CIهای Push و PR هر دو سبز تأیید شد؛ لغو اجباری side effect در دامنهٔ این زیرگام نیست.
 
-#### زیرگام ۵الف — قرارداد و ذخیره‌سازی پایدار تنظیمات scheduler <در انتظار CI>
+#### زیرگام ۵الف — قرارداد و ذخیره‌سازی پایدار تنظیمات scheduler <تکمیل‌شده؛ CI سبز>
 - registry مستقل scheduleها با شناسه، project/workflow/version ثابت، ورودی JSON، interval، زمان اجرای بعدی UTC، timezone ثبت‌شده و وضعیت enabled.
 - control plane سراسری مالک با mode دستی/خودکار و enabled؛ مقدار اولیه disabled + manual است.
 - SQLite file-backed با WAL، synchronous FULL، migration نسخه‌دار و optimistic revision برای کنترل تعارض چند اتصال.
 - این زیرگام فقط پیکربندی را پایدار می‌کند؛ daemon، timer، محاسبهٔ زمان، claim، dispatch، heartbeat و wake/sleep هنوز خارج از دامنه‌اند.
+
+- تحویل کد: commit `ede6f5cfcf4a3c5d0a672f6978554fcc949213eb`.
+- CI Push موفق: https://github.com/kazmyr431-bot/Matahari-terbit/actions/runs/51844612133
+- CI Pull Request موفق: https://github.com/kazmyr431-bot/Matahari-terbit/actions/runs/51844618681

@@ -33,6 +33,7 @@ export type SchedulerOccurrenceState =
 export interface SchedulerOccurrence {
   occurrenceId: string;
   state: SchedulerOccurrenceState;
+  executionId?: string;
   dispatchStartedAt?: string;
   settledAt?: string;
   reconciliationRequiredAt?: string;
@@ -60,6 +61,12 @@ export interface BeginOccurrenceDispatchOptions {
   occurrenceId: string;
   workerId: string;
   now: string;
+}
+
+export interface RecordOccurrenceExecutionOptions {
+  occurrenceId: string;
+  workerId: string;
+  executionId: string;
 }
 
 export interface SettleOccurrenceOptions {
@@ -94,6 +101,7 @@ export interface SchedulerStore {
   saveControl(state: SchedulerControlState, expectedRevision: number): Promise<SchedulerControlState>;
   claimDueOccurrences(options: ClaimDueOccurrencesOptions): Promise<SchedulerOccurrence[]>;
   beginOccurrenceDispatch(options: BeginOccurrenceDispatchOptions): Promise<SchedulerOccurrence>;
+  recordOccurrenceExecution(options: RecordOccurrenceExecutionOptions): Promise<SchedulerOccurrence>;
   settleOccurrence(options: SettleOccurrenceOptions): Promise<SchedulerOccurrence>;
   listReconciliationRequired(limit?: number): Promise<SchedulerOccurrence[]>;
 }

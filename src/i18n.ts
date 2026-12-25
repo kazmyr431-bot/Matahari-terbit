@@ -43,6 +43,8 @@ function getInitialLanguage(): SupportedLanguage {
 }
 
 function syncDocumentDirection(language: string): void {
+  if (typeof document === "undefined") return;
+
   const locale = normalizeSupportedLanguage(language) ?? "fa";
   document.documentElement.lang = locale;
   document.documentElement.dir = i18n.dir(locale);

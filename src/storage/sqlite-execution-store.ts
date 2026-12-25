@@ -165,6 +165,13 @@ export class SqliteExecutionStore implements ExecutionStore {
 
     try {
       const create = this.db.transaction(() => {
+        const duplicateId = this.db.prepare(
+          "SELECT execution_id FROM executions WHERE execution_id = ?",
+        ).get(initial.executionId);
+        if (duplicateId) {
+          throw new ExecutionConflictError(`Execution "${initial.executionId}" already exists.`);
+        }
+
         if (idempotencyKey !== null) {
           const existing = this.db.prepare(`
             SELECT snapshot_json FROM executions

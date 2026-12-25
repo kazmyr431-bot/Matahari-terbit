@@ -388,13 +388,15 @@
 - اجرای شرطی با node از نوع condition و انتخاب شاخه بر اساس sourceHandleهای true/yes و false/no؛ شاخهٔ غیرفعال به‌صورت skipped ثبت می‌شود.
 - retry محدود هر node با maxAttempts (۱ تا ۱۰) و timeout هر تلاش با timeoutMs (۱ تا ۳۰۰۰۰۰ میلی‌ثانیه).
 
-### پیشرفت زیرساختی (هنوز قابلیت durable تحویل نشده)
-- قرارداد مستقل ذخیره‌سازی execution با snapshot نسخه‌دار، optimistic revision و فهرست executionهای قابل‌بازیابی تعریف شده است؛ adapter فعلی فقط حافظه‌ای و مخصوص تست/توسعه است.
+### زیرساخت ذخیره‌سازی (adapter پایدار تکمیل‌شده؛ اجرای workflow durable هنوز تحویل نشده)
+- قرارداد مستقل ذخیره‌سازی execution با snapshot نسخه‌دار، optimistic revision و فهرست executionهای قابل‌بازیابی تعریف شده است.
+- adapter پایدار SQLite سمت سرور در `src/storage/sqlite-execution-store.ts` با migration نسخه‌دار، WAL، synchronous FULL، قید یکتای idempotency در محدودهٔ project/workflow، تراکنش‌های اتمیک، کنترل revision و بازیابی مرتب پیاده‌سازی شده است؛ restart و دو اتصال مستقل در CI شمارهٔ ۹۱ آزموده شدند.
+- `InMemoryExecutionStore` همچنان فقط برای تست/توسعه است؛ adapter SQLite هنوز به موتور workflow یا backend/API وصل نشده است.
 
 ### در انتظار پیاده‌سازی
-- persistence پایدار، checkpoint و بازیابی execution پس از restart.
+- اتصال موتور به adapter پایدار، ثبت checkpoint همراه نتیجهٔ هر گام و بازیابی workflow پس از restart؛ خود adapter ذخیره‌سازی SQLite تکمیل شده است.
 - cancellation واقعی handlerها با AbortSignal؛ timeout فعلی Promise را در موتور fail می‌کند اما side effect خارجی را الزاماً متوقف نمی‌کند.
-- idempotency key و سیاست retry امن؛ retry فعلی ممکن است عملیات غیر idempotent را تکرار کند.
+- idempotency در مرز side effectهای موتور و سیاست retry امن؛ adapter SQLite کلید یکتای scoped را برای ایجاد execution تضمین می‌کند، اما به‌تنهایی اجرای بیرونی را exactly-once نمی‌کند.
 - backoff، مسیر خطای قابل‌تنظیم، loop محدود، merge پیشرفته و wait/resume.
 - scheduler مستقل، ربات بیدارباش مغز و کنترل دستی/خودکار روشن و خاموش.
 - صف پایدار، worker pool، lease و بازیابی job.

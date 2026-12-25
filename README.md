@@ -18,7 +18,7 @@
 
 ## وضعیت فعلی
 
-- مرحلهٔ ۴ در حال اجراست: قرارداد ذخیره‌سازی execution در `src/storage/execution-store.ts` تعریف شده؛ adapter فعلی حافظه‌ای است و هنوز بازیابی پس از restart یا persistence واقعی ارائه نمی‌کند.
+- زیرگام‌های ۴الف و ۴ب تکمیل و با CI شمارهٔ ۹۱ تأیید شده‌اند: قرارداد storage و adapter پایدار SQLite در `src/storage/` موجودند. موتور workflow هنوز به این ذخیره‌ساز متصل نشده؛ checkpoint، بازیابی اجرای واقعی و cancellation در زیرگام‌های بعدی انجام می‌شوند.
 
 - مستندات نیازمندی و حاکمیت پروژه در ریشهٔ مخزن قرار دارند.
 - تصمیم اولیهٔ فناوری پنل وب در `docs/architecture/FRONTEND_STACK_DECISION.md` ثبت شده است.
@@ -28,7 +28,7 @@
 
 ## اجرای محلی
 
-نیازمند Node.js نسخهٔ ۲۰٫۱۹ یا بالاتر است.
+نیازمند Node.js نسخهٔ ۲۲ یا بالاتر است؛ adapter SQLite سمت سرور از افزونهٔ native `better-sqlite3` استفاده می‌کند.
 
 ```bash
 npm install

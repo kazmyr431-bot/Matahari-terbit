@@ -41,8 +41,8 @@
 #### زیرگام ۴الف — قرارداد ذخیره‌سازی
 تکمیل‌شده: قرارداد snapshot نسخه‌دار، create/get/save با optimistic revision و listRecoverable در `src/storage/execution-store.ts`؛ adapter حافظه‌ای فقط برای تست/توسعه است و durable نیست.
 
-#### زیرگام ۴ب — adapter پایدار SQLite
-پیاده‌سازی در انتظار تأیید CI: adapter سمت سرور Node.js در `src/storage/sqlite-execution-store.ts` با `better-sqlite3`، migration نسخه‌دار، WAL، synchronous FULL، قید یکتای idempotency، تراکنش‌های کوتاه، CAS revision، بازیابی مرتب و آزمون بازگشایی فایل بعد از بستن اتصال. هنوز backend/API یا اتصال به UI وجود ندارد؛ بنابراین این زیرگام storage adapter را تحویل می‌دهد، نه قابلیت end-to-end محصول.
+#### زیرگام ۴ب — adapter پایدار SQLite <تکمیل‌شده؛ CI شمارهٔ ۹۱ موفق>
+adapter سمت سرور Node.js در `src/storage/sqlite-execution-store.ts` با `better-sqlite3` پیاده‌سازی شد: migration نسخه‌دار، WAL، synchronous FULL، قید یکتای idempotency، تراکنش‌های کوتاه، CAS revision، فهرست recovery مرتب و آزمون restart. commit تأییدشده: `7689d8ad375323df1fe6856b91344e134b09d1c6`. این تحویل فقط adapter storage است؛ backend/API و اتصال موتور به آن هنوز وجود ندارد.
 
 #### زیرگام ۴ج — checkpoint و idempotency در مرز اجرا
 پس از تأیید ۴ب: اتصال موتور به قرارداد store، commit کردن نتیجهٔ هر گام همراه checkpoint، idempotency در برابر restart و طراحی reconciliation برای side effectهای مبهم. از ادعای exactly-once برای سرویس بیرونی پرهیز شود.
@@ -92,7 +92,7 @@ RBAC، audit، secrets، telemetry، health checks، alerting، backup/restore �
 - مرحلهٔ ۲ تکمیل و با CI شمارهٔ ۴۵ روی commit `e0254059a82f7c9f272c442546b84654be3b7155` تأیید شد؛ موتور DAG در `src/engine/workflow-engine.ts`، آزمون‌ها در `tests/workflow-engine.test.mjs` و طراحی در `docs/architecture/WORKFLOW_EXECUTION_ENGINE.md` هستند.
 - بخش تحویل‌شدهٔ مرحلهٔ ۳ (شرط و branch routing، skipped branch، retry محدود و timeout) روی commit `d4c00a90e9da5d3ee958abd74e14ee866a30220b` با CI شمارهٔ ۵۸ و CI شمارهٔ ۵۹ تأیید شد. جزئیات در `docs/architecture/WORKFLOW_CONTROL_FLOW.md` و آزمون‌ها در `tests/workflow-engine.test.mjs` هستند. این تأیید شامل loop، wait/resume، backoff، idempotency و لغو واقعی side effectها نیست.
 - زیرگام ۴الف قرارداد storage تکمیل شده است؛ adapter حافظه‌ای durable نیست.
-- زیرگام ۴ب در حال پیاده‌سازی و بررسی CI است؛ تا موفقیت CI قابلیت durable تأییدشده محسوب نمی‌شود.
+- زیرگام ۴ب adapter پایدار SQLite تکمیل و با CI شمارهٔ ۹۱ روی commit `7689d8ad375323df1fe6856b91344e134b09d1c6` تأیید شد؛ آزمون‌ها شامل restart، idempotency، CAS revision، snapshot خراب و فایل پایگاه دادهٔ نامعتبر هستند.
 - ترتیب وابستگی به‌روزشده: مدل دامنه ← موتور پایه ← کنترل جریان پایه ← adapter پایدار ← checkpoint/idempotency ← لغو handler ← زمان‌بند و بیدارباش ← صف/worker ← triggerهای واقعی. API، policy و audit از ابتدا به‌عنوان مرزهای معماری رعایت می‌شوند و سخت‌سازی کامل در مرحلهٔ امنیت انجام می‌شود.
 
 ## قانون اجرای مراحل

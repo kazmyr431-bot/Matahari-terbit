@@ -395,7 +395,7 @@
 
 ### در انتظار پیاده‌سازی
 - اتصال موتور به adapter پایدار، ثبت checkpoint همراه نتیجهٔ هر گام و بازیابی workflow پس از restart؛ خود adapter ذخیره‌سازی SQLite تکمیل شده است.
-- پشتیبانی از لغو cooperative با AbortSignal در موتور و durable runner؛ handler باید signal را رعایت کند و side effect غیرقابل‌لغو همچنان ممکن است ادامه یابد.
+- لغو اجباری handler یا side effect خارجی؛ قرارداد فعلی cooperative است و handler غیرهمکار ممکن است ادامه دهد.
 - idempotency در مرز side effectهای موتور و سیاست retry امن؛ adapter SQLite کلید یکتای scoped را برای ایجاد execution تضمین می‌کند، اما به‌تنهایی اجرای بیرونی را exactly-once نمی‌کند.
 - backoff، مسیر خطای قابل‌تنظیم، loop محدود، merge پیشرفته و wait/resume.
 - scheduler مستقل، ربات بیدارباش مغز و کنترل دستی/خودکار روشن و خاموش.
@@ -476,8 +476,9 @@
 - [ ] بازیابی خودکار side effect مبهم، outbox/inbox و هماهنگی چند worker هنوز ساخته نشده‌اند.
 
 
-## وضعیت اجرایی زیرگام ۴د-۱ — قرارداد لغو cooperative <پیاده‌سازی؛ در انتظار CI>
+## وضعیت اجرایی زیرگام ۴د-۱ — قرارداد لغو cooperative <تکمیل‌شده؛ CI سبز>
 - [x] افزودن AbortSignal اختیاری به قرارداد اجرای workflow و context handler.
 - [x] توقف retry و ثبت وضعیت cancelled وقتی handler به signal واکنش لغو نشان می‌دهد.
 - [x] ذخیرهٔ وضعیت نهایی cancelled در durable runner و جلوگیری از تبدیل آن به failed.
-- [ ] لغو اجباری handler یا side effect خارجی تضمین نمی‌شود؛ handler باید cooperative باشد و اثر جانبی مبهم همچنان نیازمند reconciliation است.
+- [x] آزمون موتور و durable SQLite برای لغو handler، ذخیرهٔ وضعیت terminal cancelled و جلوگیری از اجرای دوباره با idempotency key.
+- محدودیت: لغو اجباری handler یا side effect خارجی تضمین نمی‌شود؛ handler باید cooperative باشد و اثر جانبی مبهم همچنان نیازمند reconciliation است.

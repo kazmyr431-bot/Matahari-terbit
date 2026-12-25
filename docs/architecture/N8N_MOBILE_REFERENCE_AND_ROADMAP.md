@@ -115,4 +115,4 @@ README مخزن n8n مجوز Sustainable Use License و Enterprise License را 
 
 ### وضعیت زیرگام‌ها
 - ۴ج-۳ resume از checkpoint روی commit bbefe74b49ad08e622d309488b54c3944b9a61ab با CIهای Push #108 و PR #108 موفق تأیید شد.
-- ۴د-۱ قرارداد AbortSignal و لغو cooperative در حال پیاده‌سازی است؛ لغو اجباری side effect در دامنهٔ این زیرگام نیست.
+- ۴د-۱ قرارداد AbortSignal و لغو cooperative روی commit 1e6cd0a8a22ff3d7bc7ef546d792ecf28aa098a5 با CIهای Push و PR هر دو سبز تأیید شد؛ لغو اجباری side effect در دامنهٔ این زیرگام نیست.

@@ -226,8 +226,13 @@ export class SqliteSchedulerStore implements SchedulerStore {
           ALTER TABLE scheduler_occurrences
             ADD COLUMN state TEXT NOT NULL DEFAULT 'claimed'
             CHECK (state IN ('claimed', 'dispatching', 'succeeded', 'failed', 'reconciliation_required'));
+          ALTER TABLE scheduler_occurrences ADD COLUMN schedule_id TEXT NOT NULL DEFAULT '';
+          UPDATE scheduler_occurrences
+            SET schedule_id = json_extract(snapshot_json, '$.scheduleId');
           CREATE INDEX scheduler_occurrences_state_lease
             ON scheduler_occurrences (state, lease_expires_at, occurrence_id);
+          CREATE INDEX scheduler_occurrences_schedule_state
+            ON scheduler_occurrences (schedule_id, state);
         `);
         this.db.pragma("user_version = 3");
       });
@@ -414,8 +419,8 @@ export class SqliteSchedulerStore implements SchedulerStore {
         ORDER BY next_run_at ASC, schedule_id ASC LIMIT ?
       `).all(options.now, remaining * 2) as ScheduleRow[];
       const insertOccurrence = this.db.prepare(`
-        INSERT INTO scheduler_occurrences (occurrence_id, lease_expires_at, snapshot_json, state)
-        VALUES (?, ?, ?, 'claimed')
+        INSERT INTO scheduler_occurrences (occurrence_id, lease_expires_at, snapshot_json, state, schedule_id)
+        VALUES (?, ?, ?, 'claimed', ?)
       `);
       const advanceSchedule = this.db.prepare(`
         UPDATE scheduled_workflows
@@ -446,7 +451,7 @@ export class SqliteSchedulerStore implements SchedulerStore {
           idempotencyKey: planned.idempotencyKey, input: planned.input,
           workerId, claimedAt: options.now, leaseExpiresAt, attempt: 1,
         };
-        insertOccurrence.run(occurrence.occurrenceId, leaseExpiresAt, JSON.stringify(occurrence));
+        insertOccurrence.run(occurrence.occurrenceId, leaseExpiresAt, JSON.stringify(occurrence), occurrence.scheduleId);
         const updated = advanceSchedule.run(
           nextSchedule.nextRunAt, serializeSchedule(nextSchedule), nextSchedule.revision,
           nextSchedule.updatedAt, nextSchedule.scheduleId, schedule.revision,

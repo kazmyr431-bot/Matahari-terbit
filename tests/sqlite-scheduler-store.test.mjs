@@ -1,0 +1,110 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { SchedulerStoreConflictError } from "../src/scheduler/scheduler-store.ts";
+import { SqliteSchedulerStore } from "../src/storage/sqlite-scheduler-store.ts";
+
+async function databasePath(t) {
+  const directory = await mkdtemp(join(tmpdir(), "toloou-scheduler-store-"));
+  t.after(async () => rm(directory, { recursive: true, force: true }));
+  return join(directory, "scheduler.sqlite");
+}
+
+function schedule(overrides = {}) {
+  return {
+    schemaVersion: 1,
+    scheduleId: "schedule-1",
+    projectId: "project-1",
+    workflowId: "workflow-1",
+    workflowVersionId: "version-1",
+    kind: "interval",
+    intervalMs: 60_000,
+    timezone: "Asia/Baghdad",
+    input: { source: "timer" },
+    enabled: true,
+    nextRunAt: "2026-12-26T08:00:00.000Z",
+    createdAt: "2026-12-25T08:00:00.000Z",
+    updatedAt: "2026-12-25T08:00:00.000Z",
+    revision: 0,
+    ...overrides,
+  };
+}
+
+test("starts disabled in manual mode and persists owner control across restart", async (t) => {
+  const path = await databasePath(t);
+  const first = new SqliteSchedulerStore(path, { now: () => new Date("2026-12-25T08:00:00.000Z") });
+  const initial = await first.getControl();
+  assert.equal(initial.enabled, false);
+  assert.equal(initial.mode, "manual");
+  assert.equal(initial.revision, 1);
+  const saved = await first.saveControl({
+    enabled: true, mode: "automatic",
+    updatedAt: "2026-12-25T08:05:00.000Z", revision: initial.revision,
+  }, initial.revision);
+  assert.equal(saved.revision, 2);
+  first.close();
+  const reopened = new SqliteSchedulerStore(path);
+  t.after(() => reopened.close());
+  assert.deepEqual(await reopened.getControl(), saved);
+});
+
+test("persists scheduled workflow definitions and lists enabled schedules by due time", async (t) => {
+  const path = await databasePath(t);
+  const store = new SqliteSchedulerStore(path);
+  t.after(() => store.close());
+  const first = await store.createSchedule(schedule());
+  const second = await store.createSchedule(schedule({
+    scheduleId: "schedule-2", enabled: false, nextRunAt: "2026-12-25T09:00:00.000Z",
+  }));
+  assert.equal(first.revision, 1);
+  assert.equal(second.revision, 1);
+  assert.deepEqual((await store.listSchedules()).map((item) => item.scheduleId), ["schedule-2", "schedule-1"]);
+  assert.deepEqual((await store.listSchedules({ enabledOnly: true })).map((item) => item.scheduleId), ["schedule-1"]);
+  assert.deepEqual(await store.getSchedule("schedule-1"), first);
+});
+
+test("uses optimistic revisions across independent SQLite connections", async (t) => {
+  const path = await databasePath(t);
+  const first = new SqliteSchedulerStore(path);
+  const second = new SqliteSchedulerStore(path);
+  t.after(() => { first.close(); second.close(); });
+  const created = await first.createSchedule(schedule());
+  const changed = await first.saveSchedule({
+    ...created, enabled: false, updatedAt: "2026-12-25T08:10:00.000Z",
+  }, created.revision);
+  assert.equal(changed.revision, 2);
+  await assert.rejects(second.saveSchedule({ ...created, enabled: true }, created.revision), SchedulerStoreConflictError);
+});
+
+test("deletes a schedule only when the expected revision matches", async (t) => {
+  const path = await databasePath(t);
+  const store = new SqliteSchedulerStore(path);
+  t.after(() => store.close());
+  const created = await store.createSchedule(schedule());
+  await assert.rejects(store.deleteSchedule(created.scheduleId, 99), SchedulerStoreConflictError);
+  await store.deleteSchedule(created.scheduleId, created.revision);
+  assert.equal(await store.getSchedule(created.scheduleId), undefined);
+});
+
+test("rejects invalid intervals, timezones and memory-only database paths", async (t) => {
+  const path = await databasePath(t);
+  const store = new SqliteSchedulerStore(path);
+  t.after(() => store.close());
+  await assert.rejects(store.createSchedule(schedule({ intervalMs: 500 })), TypeError);
+  await assert.rejects(store.createSchedule(schedule({ timezone: "Mars/Olympus" })), TypeError);
+  assert.throws(() => new SqliteSchedulerStore(":memory:"), TypeError);
+});
+
+test("detects stale scheduler-control writes", async (t) => {
+  const path = await databasePath(t);
+  const first = new SqliteSchedulerStore(path);
+  const second = new SqliteSchedulerStore(path);
+  t.after(() => { first.close(); second.close(); });
+  const state = await first.getControl();
+  await first.saveControl({ ...state, enabled: true, updatedAt: "2026-12-25T08:15:00.000Z" }, state.revision);
+  await assert.rejects(second.saveControl({
+    ...state, enabled: false, updatedAt: "2026-12-25T08:16:00.000Z",
+  }, state.revision), SchedulerStoreConflictError);
+});

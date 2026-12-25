@@ -58,3 +58,5 @@ npm run dev
 
 - زیرگام ۴ج-۳: بازیابی خروجی‌ها و branch state از checkpointهای succeeded/skipped و ادامه از نخستین node ثبت‌نشده؛ checkpoint مبهم همچنان نیازمند reconciliation است.
 - زیرگام ۴د-۱: AbortSignal به handler منتقل می‌شود و لغو cooperative به وضعیت terminal cancelled می‌رسد؛ توقف اجباری side effect تضمین نمی‌شود.
+
+- زیرگام ۵الف: قرارداد و ذخیره‌ساز SQLite برای تنظیمات scheduler و scheduleهای interval اضافه شده است؛ پیش‌فرض scheduler خاموش و دستی است. dispatch، daemon، heartbeat و بیدارباش هنوز پیاده‌سازی نشده‌اند و این زیرگام در انتظار CI است.

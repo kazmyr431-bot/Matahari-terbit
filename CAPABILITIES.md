@@ -398,7 +398,7 @@
 - لغو اجباری handler یا side effect خارجی؛ قرارداد فعلی cooperative است و handler غیرهمکار ممکن است ادامه دهد.
 - idempotency در مرز side effectهای موتور و سیاست retry امن؛ adapter SQLite کلید یکتای scoped را برای ایجاد execution تضمین می‌کند، اما به‌تنهایی اجرای بیرونی را exactly-once نمی‌کند.
 - backoff، مسیر خطای قابل‌تنظیم، loop محدود، merge پیشرفته و wait/resume.
-- scheduler مستقل، ربات بیدارباش مغز و کنترل دستی/خودکار روشن و خاموش.
+- daemon زمان‌بند، tick/dispatch پایدار، ربات بیدارباش مغز، heartbeat و watchdog هنوز ساخته نشده‌اند؛ فقط زیرساخت ذخیرهٔ تنظیمات و schedule در زیرگام ۵الف در حال تحویل است.
 - صف پایدار، worker pool، lease و بازیابی job.
 - triggerهای زمان‌بندی‌شده و واقعی، webhook، event و polling.
 - policy enforcement اجرایی، approval gate، API مدیریت workflow توسط مغز و audit عملیاتی.
@@ -482,3 +482,11 @@
 - [x] ذخیرهٔ وضعیت نهایی cancelled در durable runner و جلوگیری از تبدیل آن به failed.
 - [x] آزمون موتور و durable SQLite برای لغو handler، ذخیرهٔ وضعیت terminal cancelled و جلوگیری از اجرای دوباره با idempotency key.
 - محدودیت: لغو اجباری handler یا side effect خارجی تضمین نمی‌شود؛ handler باید cooperative باشد و اثر جانبی مبهم همچنان نیازمند reconciliation است.
+
+## وضعیت اجرایی زیرگام ۵الف — ذخیره‌سازی تنظیمات scheduler <پیاده‌سازی؛ در انتظار CI>
+- [x] قرارداد مستقل Schedule و SchedulerControlState.
+- [x] ذخیره‌سازی SQLite فایل‌محور برای scheduleهای interval با workflow version ثابت، ورودی JSON، زمان اجرای بعدی UTC، فعال/غیرفعال و timezone.
+- [x] کنترل سراسری مالک با حالت manual/automatic و کلید روشن/خاموش؛ پیش‌فرض امن disabled + manual.
+- [x] optimistic revision برای تغییر schedule و کنترل سراسری؛ جلوگیری از overwrite چند اتصال.
+- [x] آزمون restart، CRUD، فیلتر scheduleهای فعال، revision conflict و اعتبارسنجی interval/timezone.
+- [ ] daemon، محاسبهٔ occurrence، claim اتمیک، dispatch، heartbeat و wake-up در زیرگام‌های بعدی ساخته می‌شوند.

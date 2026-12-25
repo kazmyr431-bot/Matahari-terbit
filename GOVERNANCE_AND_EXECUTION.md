@@ -187,3 +187,9 @@
 - سرعت با معماری asynchronous/event-driven، جداسازی control plane و worker، queue پایدار، backpressure، streaming، isolation و benchmark واقعی تأمین شود؛ از ادعای «بدون گلوگاه» بدون اندازه‌گیری پرهیز شود.
 - برای هر قابلیت جدید، تنظیمات، مجوزها، منابع، هشدارها، audit، معیار توقف و رفتار خرابی از ابتدا تعریف شوند؛ پیش‌فرض کمترین مجوز لازم است.
 - مرجع جزئیات: `docs/architecture/AUTONOMOUS_BODY_AND_OWNER_CONTROL.md`.
+
+## کنترل امن زمان‌بند
+- scheduler باید در نصب تازه به‌صورت disabled و manual شروع شود؛ هیچ schedule صرفاً با ثبت در پایگاه داده اجرا نمی‌شود.
+- تغییر حالت global و هر schedule باید با revision کنترل شود تا تغییرات هم‌زمان مالک/مدیر overwrite خاموش نداشته باشند.
+- ثبت schedule، فعال‌کردن daemon و dispatch سه عملیات مستقل‌اند؛ صرفاً تکمیل ذخیره‌سازی به معنی اجرای خودکار نیست.
+- پیش از dispatch، هر occurrence باید شناسهٔ idempotency پایدار و claim اتمیک داشته باشد؛ side effect خارجی exactly-once فرض نمی‌شود.

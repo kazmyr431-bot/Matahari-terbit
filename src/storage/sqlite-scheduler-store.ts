@@ -12,12 +12,12 @@ import {
 } from "../scheduler/scheduler-store.ts";
 import { planIntervalOccurrence } from "../scheduler/interval-planner.ts";
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 const DEFAULT_CONTROL = { enabled: false, mode: "manual" as const };
 
 type ScheduleRow = { snapshot_json: string };
 type ControlRow = { state_json: string; revision: number; updated_at: string };
-type OccurrenceRow = { snapshot_json: string; state: string };
+type OccurrenceRow = { snapshot_json: string; state: string; execution_id: string | null };
 
 function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -119,7 +119,10 @@ function deserializeOccurrence(row: OccurrenceRow): SchedulerOccurrence {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Invalid occurrence.");
     const item = value as SchedulerOccurrence;
     const allowedStates = ["claimed", "dispatching", "succeeded", "failed", "reconciliation_required"];
-    if (typeof item.occurrenceId !== "string" || typeof item.scheduleId !== "string"
+    if ((item.executionId !== undefined && (typeof item.executionId !== "string" || !item.executionId.trim()))
+      || (row.execution_id !== null && item.executionId !== row.execution_id)
+      || (row.execution_id === null && item.executionId !== undefined)
+      || typeof item.occurrenceId !== "string" || typeof item.scheduleId !== "string"
       || typeof item.projectId !== "string" || typeof item.workflowId !== "string"
       || typeof item.workflowVersionId !== "string" || !isIsoDate(item.scheduledAt)
       || typeof item.idempotencyKey !== "string" || typeof item.workerId !== "string"
@@ -237,6 +240,14 @@ export class SqliteSchedulerStore implements SchedulerStore {
         this.db.pragma("user_version = 3");
       });
       migrateV3.exclusive();
+      current = 3;
+    }
+    if (current === 3) {
+      const migrateV4 = this.db.transaction(() => {
+        this.db.exec("ALTER TABLE scheduler_occurrences ADD COLUMN execution_id TEXT");
+        this.db.pragma("user_version = 4");
+      });
+      migrateV4.exclusive();
     }
   }
 
@@ -369,7 +380,7 @@ export class SqliteSchedulerStore implements SchedulerStore {
       // A worker that crashed after crossing the dispatch boundary has an unknown outcome.
       // Never hand that occurrence to another worker automatically.
       const expiredDispatches = this.db.prepare(`
-        SELECT snapshot_json, state FROM scheduler_occurrences
+        SELECT snapshot_json, state, execution_id FROM scheduler_occurrences
         WHERE state = 'dispatching' AND lease_expires_at <= ?
         ORDER BY lease_expires_at, occurrence_id LIMIT ?
       `).all(options.now, limit) as OccurrenceRow[];
@@ -419,8 +430,8 @@ export class SqliteSchedulerStore implements SchedulerStore {
         ORDER BY next_run_at ASC, schedule_id ASC LIMIT ?
       `).all(options.now, remaining * 2) as ScheduleRow[];
       const insertOccurrence = this.db.prepare(`
-        INSERT INTO scheduler_occurrences (occurrence_id, lease_expires_at, snapshot_json, state, schedule_id)
-        VALUES (?, ?, ?, 'claimed', ?)
+        INSERT INTO scheduler_occurrences (occurrence_id, lease_expires_at, snapshot_json, state, schedule_id, execution_id)
+        VALUES (?, ?, ?, 'claimed', ?, NULL)
       `);
       const advanceSchedule = this.db.prepare(`
         UPDATE scheduled_workflows
@@ -508,6 +519,38 @@ export class SqliteSchedulerStore implements SchedulerStore {
       return next;
     });
     return cloneJson(start.immediate());
+  }
+
+  async recordOccurrenceExecution(options: {
+    occurrenceId: string; workerId: string; executionId: string;
+  }): Promise<SchedulerOccurrence> {
+    this.assertOpen();
+    if (!options || typeof options.occurrenceId !== "string" || !options.occurrenceId.trim()
+      || typeof options.workerId !== "string" || !options.workerId.trim()
+      || typeof options.executionId !== "string" || !options.executionId.trim()) {
+      throw new TypeError("occurrenceId, workerId and executionId are required.");
+    }
+    const row = this.db.prepare(
+      "SELECT snapshot_json, state, execution_id FROM scheduler_occurrences WHERE occurrence_id = ?",
+    ).get(options.occurrenceId) as OccurrenceRow | undefined;
+    if (!row) throw new SchedulerStoreConflictError("Occurrence does not exist.");
+    const previous = deserializeOccurrence(row);
+    if (previous.state !== "dispatching" || previous.workerId !== options.workerId.trim()) {
+      throw new SchedulerStoreConflictError("Only the dispatching worker can record its execution reference.");
+    }
+    if (previous.executionId && previous.executionId !== options.executionId) {
+      throw new SchedulerStoreConflictError("Occurrence already references a different execution.");
+    }
+    if (previous.executionId === options.executionId) return previous;
+    const next: SchedulerOccurrence = { ...previous, executionId: options.executionId };
+    const result = this.db.prepare(`
+      UPDATE scheduler_occurrences SET snapshot_json = ?, execution_id = ?
+      WHERE occurrence_id = ? AND state = 'dispatching' AND execution_id IS NULL
+    `).run(JSON.stringify(next), options.executionId, options.occurrenceId);
+    if (Number(result.changes) !== 1) {
+      throw new SchedulerStoreConflictError("Occurrence changed before its execution reference could be saved.");
+    }
+    return cloneJson(next);
   }
 
   async settleOccurrence(options: SettleOccurrenceOptions): Promise<SchedulerOccurrence> {

@@ -375,3 +375,23 @@
 - کلیدها و tokenهای اتصال در backend امن نگهداری شوند؛ دسترسی هر workflow به اتاق‌ها و ابزارها حداقل و قابل‌لغو باشد.
 - ارسال داده به سرویس بیرونی، اتاق یا مدل فقط طبق رضایت و سیاست دادهٔ کاربر انجام شود؛ اطلاعات محرمانه پیش از ارسال پالایش شوند.
 - اتصال یک گفت‌وگوی زندهٔ ChatGPT به اتاق، فقط در صورت وجود API/connector مجاز و پشتیبانی‌شده ممکن است؛ نباید فرض شود خود رابط چت ChatGPT یک webhook یا endpoint قابل‌اتصال مستقیم است. در نبود چنین رابطی، از مدل/API یا adapter مجاز جداگانه استفاده شود.
+
+## وضعیت تحویل قابلیت‌های workflow
+
+این فهرست فقط قابلیت‌هایی را «تکمیل‌شده» می‌داند که کد و آزمون متناظر آن‌ها در CI موفق داشته‌اند. این وضعیت به معنی آماده‌بودن محصول نهایی یا فعال‌بودن backend نیست.
+
+### تکمیل‌شده و آزمون‌شده
+- قراردادهای پایهٔ Project، Workflow، WorkflowDefinition، Node، Edge، Trigger، CredentialReference، Execution، ExecutionStep و DomainEvent.
+- اعتبارسنجی ساختاری شناسه‌ها، ارجاع edge/trigger، نوع node، نسخه، timestamp و JSON parameters.
+- ثبت هویت ایجادکنندهٔ workflow و درخواست‌کنندهٔ execution به‌صورت human/agent/system.
+- موتور اجرای حداقلی in-process برای DAG بدون چرخه، ترتیب توپولوژیک، انتقال خروجی گام‌ها، ادغام چند ورودی، ثبت وضعیت گام‌ها و توقف امن پس از شکست.
+
+### در انتظار پیاده‌سازی
+- persistence پایدار و بازیابی execution پس از restart.
+- شرط و branch routing، loop، wait/resume، timeout، retry/backoff و idempotency اجرایی.
+- scheduler مستقل، ربات بیدارباش مغز و کنترل دستی/خودکار روشن و خاموش.
+- صف پایدار، worker pool، lease و بازیابی job.
+- triggerهای زمان‌بندی‌شده و واقعی، webhook، event و polling.
+- policy enforcement اجرایی، approval gate، API مدیریت workflow توسط مغز و audit عملیاتی.
+- credential vault، OAuth، SDK و افزونه‌های ایزوله.
+- اتصال موتور به backend، مغزهای قابل انتخاب و رابط موبایل‌محور.

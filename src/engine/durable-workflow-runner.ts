@@ -143,11 +143,7 @@ export async function executeDurableWorkflow(
         nextSteps.push({ nodeId: step.nodeId, status: "running", attempt: step.attempt,
           ...(step.input !== undefined ? { input: step.input } : {}), startedAt: step.startedAt });
         try {
-          try {
           execution = await options.store.save({ ...execution, steps: nextSteps, updatedAt: checkpointAt }, execution.revision);
-        } catch (error) {
-          throw new DurableCheckpointPersistenceError(error);
-        }
         } catch (error) {
           throw new DurableCheckpointPersistenceError(error);
         }
@@ -160,7 +156,11 @@ export async function executeDurableWorkflow(
           ...(step.output !== undefined ? { output: step.output } : {}),
           ...(step.error !== undefined ? { error: step.error } : {}),
           startedAt: step.startedAt, finishedAt: step.finishedAt });
-        execution = await options.store.save({ ...execution, steps: nextSteps, updatedAt: checkpointAt }, execution.revision);
+        try {
+          execution = await options.store.save({ ...execution, steps: nextSteps, updatedAt: checkpointAt }, execution.revision);
+        } catch (error) {
+          throw new DurableCheckpointPersistenceError(error);
+        }
       },
     });
   } catch (error) {

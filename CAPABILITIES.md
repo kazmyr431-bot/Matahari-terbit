@@ -67,6 +67,8 @@
 
 این محیط‌ها الزاماً برای هر عامل یک ماشین مجازی کامل و دائمی نیستند؛ مدیر منابع باید با توجه به وظیفه از کانتینر، VM، شبیه‌ساز یا میزبان مشترکِ ایزوله استفاده کند. محیط سبک Linux/کانتینری پیش‌فرض است و دسکتاپ/VM کامل بر اساس نیاز ساخته می‌شود.
 
+جزئیات چرخهٔ عمر محیط، ترمینال، مرورگر، اینترنت کنترل‌شده، امنیت و معیارهای پذیرش در `docs/architecture/AGENT_DEVELOPMENT_WORKSPACES.md` ثبت شده است؛ این سند نیازمندی معماری است و به معنی پیاده‌سازی این محیط‌ها نیست.
+
 ## ۵. مأموریت‌ها، برنامه‌ریزی و خودمختاری
 
 - مأموریت سنجاق‌شده (Pinned Mission) با هدف، شرح، محدوده، معیار پذیرش، مهلت و بودجه.
@@ -528,3 +530,19 @@
 - [x] کنترل global enabled + automatic و enabled بودن schedule پیش‌شرط claim است.
 - [x] lease محدود و واگذاری مجدد claim منقضی‌شده با همان occurrence/idempotency key و افزایش attempt.
 - [ ] dispatch، settlement/reconciliation، daemon، heartbeat و wake-up مغز هنوز در مراحل بعدی هستند.
+
+## وضعیت اجرایی زیرگام ۵ج — مرز dispatch و reconciliation <تکمیل‌شده؛ CI تأییدشده روی commit 54ef3fd>
+- [x] انتقال پایدار occurrence از claimed به dispatching پیش از اجرای واقعی.
+- [x] فقط مالک lease اجازهٔ شروع dispatch و ثبت نتیجه را دارد.
+- [x] ثبت succeeded/failed و قرنطینهٔ نتیجهٔ نامعلوم در reconciliation_required.
+- [x] claim منقضی‌شده پیش از dispatch قابل واگذاری است؛ dispatch منقضی‌شده خودکار replay نمی‌شود.
+- [x] کار حل‌نشده مانع اجرای occurrence بعدی همان schedule می‌شود.
+- [ ] اتصال به runner و ثبت execution reference در زیرگام بعدی انجام می‌شود.
+
+## وضعیت اجرایی زیرگام ۵د-۱ — اتصال محدود scheduler به durable runner <پیاده‌سازی شده؛ در انتظار CI>
+- [x] dispatcher محدود، workflow version و ورودی pin‌شدهٔ occurrence را به durable runner تحویل می‌دهد.
+- [x] کلید idempotency occurrence به runner منتقل و execution ID پایدار از occurrence ساخته می‌شود.
+- [x] execution reference در snapshot occurrence ذخیره می‌شود؛ migration SQLite نسخهٔ ۴ ستون nullable متناظر را اضافه می‌کند.
+- [x] وضعیت terminal موفق/ناموفق به occurrence منتقل می‌شود.
+- [x] نتیجهٔ نامعلوم قرنطینه می‌شود و dispatcher اجرای دوم خودکار آغاز نمی‌کند.
+- [ ] daemon، worker pool، wake-up مغز و reconciliation تعاملی/مدیریتی هنوز پیاده‌سازی نشده‌اند؛ زیرگام ۵د-۲ برای reconciliation صریح است.

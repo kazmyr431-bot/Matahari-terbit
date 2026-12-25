@@ -35,8 +35,20 @@
 ### مرحله ۳ — کنترل جریان پایه <بخش تحویل‌شده تأیید شد؛ CI شمارهٔ ۵۸>
 پیاده‌سازی شرط و branch routing با رد شاخهٔ غیرفعال، retry محدود و timeout هر گام. پذیرش این بخش: آزمون مسیرهای شرطی، skipped branch، تلاش مجدد و timeout؛ CI شمارهٔ ۵۸ موفق شد. این تأیید فقط به همین دامنهٔ پیاده‌سازی‌شده مربوط است؛ loop، merge پیشرفته، wait/resume، backoff، مسیر خطای قابل‌تنظیم و idempotency اجرایی هنوز تحویل نشده‌اند.
 
-### مرحله ۴ — وضعیت پایدار اجرا و قراردادهای بازیابی <زیرگام ۴الف انجام شد؛ CI در انتظار>
-هدف: ذخیره‌سازی durable برای execution و stepها، checkpoint، وضعیت‌های قابل‌بازیابی، شناسهٔ idempotency، ثبت نتیجهٔ عملیات و قرارداد cancellation/AbortSignal. ترتیب: (الف) قرارداد storage و مدل recovery؛ (ب) adapter پایدار و آزمون restart؛ (ج) checkpoint و idempotency با تضمین تراکنشی/قید یکتا؛ (د) قرارداد AbortSignal و لغو handler. زیرگام ۴الف در `src/storage/execution-store.ts` قرارداد snapshot نسخه‌دار، create/get/save با optimistic revision و listRecoverable را تعریف کرده و adapter حافظه‌ای صرفاً برای تست/توسعه دارد. این adapter durable نیست و idempotency آن فقط process-local است. پذیرش نهایی مرحله: توقف و restart فرایند در نقاط مختلف، بازیابی از checkpoint، جلوگیری از ثبت/اجرای تکراری با تضمین storage و آزمون سازگاری داده. این مرحله پیش‌نیاز scheduler و workerهای قابل‌اعتماد است.
+### مرحله ۴ — وضعیت پایدار اجرا و قراردادهای بازیابی
+هدف: ذخیره‌سازی durable برای execution و stepها، checkpoint، وضعیت‌های قابل‌بازیابی، شناسهٔ idempotency، ثبت نتیجهٔ عملیات و قرارداد cancellation/AbortSignal. ترتیب: (الف) قرارداد storage و مدل recovery؛ (ب) adapter پایدار و آزمون restart؛ (ج) checkpoint و idempotency با تضمین تراکنشی/قید یکتا؛ (د) قرارداد AbortSignal و لغو handler. پذیرش نهایی مرحله: توقف و restart فرایند در نقاط مختلف، بازیابی از checkpoint، جلوگیری از ثبت/اجرای تکراری با تضمین storage و آزمون سازگاری داده. این مرحله پیش‌نیاز scheduler و workerهای قابل‌اعتماد است.
+
+#### زیرگام ۴الف — قرارداد ذخیره‌سازی
+تکمیل‌شده: قرارداد snapshot نسخه‌دار، create/get/save با optimistic revision و listRecoverable در `src/storage/execution-store.ts`؛ adapter حافظه‌ای فقط برای تست/توسعه است و durable نیست.
+
+#### زیرگام ۴ب — adapter پایدار SQLite
+پیاده‌سازی در انتظار تأیید CI: adapter سمت سرور Node.js در `src/storage/sqlite-execution-store.ts` با `better-sqlite3`، migration نسخه‌دار، WAL، synchronous FULL، قید یکتای idempotency، تراکنش‌های کوتاه، CAS revision، بازیابی مرتب و آزمون بازگشایی فایل بعد از بستن اتصال. هنوز backend/API یا اتصال به UI وجود ندارد؛ بنابراین این زیرگام storage adapter را تحویل می‌دهد، نه قابلیت end-to-end محصول.
+
+#### زیرگام ۴ج — checkpoint و idempotency در مرز اجرا
+پس از تأیید ۴ب: اتصال موتور به قرارداد store، commit کردن نتیجهٔ هر گام همراه checkpoint، idempotency در برابر restart و طراحی reconciliation برای side effectهای مبهم. از ادعای exactly-once برای سرویس بیرونی پرهیز شود.
+
+#### زیرگام ۴د — لغو واقعی handler
+پس از ۴ج: انتقال AbortSignal در context، لغو cooperative handler، تفکیک timeout از لغو و آزمون اینکه handler قابل‌لغو پس از cancellation کار را ادامه نمی‌دهد.
 
 ### مرحله ۵ — زمان‌بند مستقل و بیدارباش مغز
 scheduler/supervisor جدا از مغز، schedule پایدار، heartbeat، wake/sleep، کنترل دستی و خودکار، watchdog، crash-loop protection و audit. پذیرش: خواب/خاموشی مغز، بیدارباش و ادامه از checkpoint در محیط آزمایشی.
@@ -72,7 +84,6 @@ RBAC، audit، secrets، telemetry، health checks، alerting، backup/restore �
 فضای کاری گوشی، کنترل دستگاه، تماس/پیام، شبکهٔ اجتماعی، فریلنسری و self-evolving در قالب workflowهای امن؛ تکمیل ماتریس پوشش n8n. پذیرش: سناریوهای end-to-end با مجوز و شواهد.
 
 ## معماری مغز اصلی و جایگزین
-
 طراحی failover مغز آنلاین به مدل محلی/آفلاین در `docs/architecture/BRAIN_ROUTING_AND_FAILOVER.md` تعریف شده است. این قابلیت به checkpoint و idempotency پایدار، supervisor مستقل و مدل محلی از پیش نصب/آماده نیاز دارد؛ بنابراین پیش از مراحل ۴ تا ۶ به‌عنوان قابلیت اجرایی ساخته نمی‌شود.
 
 ## وضعیت اجرای مراحل
@@ -80,7 +91,9 @@ RBAC، audit، secrets، telemetry، health checks، alerting، backup/restore �
 - مرحله ۱ تکمیل و با CI شمارهٔ ۴۰ تأیید شد؛ قراردادهای دامنه و validator در `src/domain/workflow.ts` و آزمون‌ها در `tests/workflow-domain.test.mjs` هستند.
 - مرحلهٔ ۲ تکمیل و با CI شمارهٔ ۴۵ روی commit `e0254059a82f7c9f272c442546b84654be3b7155` تأیید شد؛ موتور DAG در `src/engine/workflow-engine.ts`، آزمون‌ها در `tests/workflow-engine.test.mjs` و طراحی در `docs/architecture/WORKFLOW_EXECUTION_ENGINE.md` هستند.
 - بخش تحویل‌شدهٔ مرحلهٔ ۳ (شرط و branch routing، skipped branch، retry محدود و timeout) روی commit `d4c00a90e9da5d3ee958abd74e14ee866a30220b` با CI شمارهٔ ۵۸ و CI شمارهٔ ۵۹ تأیید شد. جزئیات در `docs/architecture/WORKFLOW_CONTROL_FLOW.md` و آزمون‌ها در `tests/workflow-engine.test.mjs` هستند. این تأیید شامل loop، wait/resume، backoff، idempotency و لغو واقعی side effectها نیست.
-- ترتیب وابستگی به‌روزشده: مدل دامنه ← موتور پایه ← کنترل جریان پایه ← وضعیت پایدار/checkpoint/idempotency ← زمان‌بند و بیدارباش ← صف/worker ← triggerهای واقعی. API، policy و audit از ابتدا به‌عنوان مرزهای معماری رعایت می‌شوند و سخت‌سازی کامل در مرحلهٔ امنیت انجام می‌شود.
+- زیرگام ۴الف قرارداد storage تکمیل شده است؛ adapter حافظه‌ای durable نیست.
+- زیرگام ۴ب در حال پیاده‌سازی و بررسی CI است؛ تا موفقیت CI قابلیت durable تأییدشده محسوب نمی‌شود.
+- ترتیب وابستگی به‌روزشده: مدل دامنه ← موتور پایه ← کنترل جریان پایه ← adapter پایدار ← checkpoint/idempotency ← لغو handler ← زمان‌بند و بیدارباش ← صف/worker ← triggerهای واقعی. API، policy و audit از ابتدا به‌عنوان مرزهای معماری رعایت می‌شوند و سخت‌سازی کامل در مرحلهٔ امنیت انجام می‌شود.
 
 ## قانون اجرای مراحل
 - با فرمان «قدم بعدی» فقط نخستین مرحله ناتمام اجرا می‌شود؛ سپس توقف تا درخواست بعدی.
@@ -95,7 +108,6 @@ RBAC، audit، secrets، telemetry، health checks، alerting، backup/restore �
 
 ## مجوز
 README مخزن n8n مجوز Sustainable Use License و Enterprise License را اعلام می‌کند؛ این مجوزها معادل مجوز متن‌باز OSI نیستند. استفاده از نسخه self-hosted، توزیع کد یا ارائه workflow editor به مشتریان بیرونی ممکن است شرایط متفاوتی داشته باشد. فعلاً n8n مرجع مطالعه است، نه کد پایه. پیش از استفاده مستقیم از هر کد/بسته/دارایی باید مجوز همان جزء و مدل کسب‌وکار طلوع جداگانه بررسی شود.
-
 
 ## اصل معماری سراسری: بدن مستقل و کنترل کامل مالک
 پیش از اتصال هر مغز، بدن باید runtime و چرخهٔ عمر مستقل داشته باشد. معماری خودمختار، کارایی، مرزهای کنترلی و ماتریس تنظیمات مالک در `docs/architecture/AUTONOMOUS_BODY_AND_OWNER_CONTROL.md` تعریف شده‌اند. این اصل بر مراحل engine، scheduler، queue، worker، عامل، حافظه، ابزار و عملیات اثر می‌گذارد؛ بنابراین معیارهای آن باید هنگام طراحی هر مرحله اعمال شوند، نه اینکه به یک مرحلهٔ پایانی موکول شوند. اجرای واقعی و آزمون‌های فشار/کنترل تا زمان تحویل در وضعیت pending باقی می‌مانند.

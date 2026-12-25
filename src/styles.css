@@ -242,6 +242,11 @@ button { color: inherit; }
   .topbar { padding-inline: 10px; }
   .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat-card { padding: 11px; }
+  .topbar-start { flex: 0 1 auto; }
+  .topbar-actions { flex: 0 0 auto; gap: 5px; }
+  .follow-device-button { min-width: 32px; width: 32px; padding: 0; overflow: hidden; font-size: 0; }
+  .follow-device-button::after { content: "↻"; font-size: 15px; }
+  .profile-avatar { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

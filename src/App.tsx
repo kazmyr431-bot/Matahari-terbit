@@ -47,7 +47,7 @@ export default function App() {
   return (
     <div className="app-shell">
       {menuOpen && <button className="mobile-scrim" aria-label={t("header.menu")} onClick={() => setMenuOpen(false)} />}
-      <aside className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
+      <aside id="primary-navigation" className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
         <div className="brand-row">
           <div className="brand-symbol" aria-hidden="true">ط</div>
           <div className="brand-copy">
@@ -85,7 +85,7 @@ export default function App() {
       <main className="main-panel">
         <header className="topbar">
           <div className="topbar-start">
-            <button className="icon-button mobile-menu-button" onClick={() => setMenuOpen(true)} aria-label={t("header.menu")}>
+            <button className="icon-button mobile-menu-button" onClick={() => setMenuOpen(true)} aria-label={t("header.menu")} aria-controls="primary-navigation" aria-expanded={menuOpen}>
               <span aria-hidden="true">☰</span>
             </button>
             <div className="breadcrumb"><span>{t("brand")}</span><b>/</b><strong>{isOverview ? t("nav.overview") : t(`navPage.${activeSection}`)}</strong></div>
@@ -101,7 +101,7 @@ export default function App() {
               <i />
             </button>
             <button className="language-button" onClick={changeLanguage}>{t("header.language")}</button>
-            <button className="language-button" onClick={followDeviceLanguage}>{t("header.followDevice")}</button>
+            <button className="language-button follow-device-button" aria-label={t("header.followDevice")} onClick={followDeviceLanguage}>{t("header.followDevice")}</button>
             <div className="profile-avatar" aria-label={t("header.profile")}>م</div>
           </div>
         </header>

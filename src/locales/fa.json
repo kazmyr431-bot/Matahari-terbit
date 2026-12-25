@@ -16,7 +16,8 @@
     "notifications": "اعلان‌ها",
     "profile": "مدیر سامانه",
     "menu": "باز کردن منو",
-    "language": "English"
+    "language": "English",
+    "followDevice": "پیروی از زبان دستگاه"
   },
   "welcome": "سلام، به طلوع خوش آمدی",
   "welcomeSubtitle": "وضعیت کلی فضای کاری و بخش‌های اصلی را از اینجا دنبال کن.",

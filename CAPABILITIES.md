@@ -450,3 +450,11 @@
 - تنظیمات مالک برای privacy tier، مدل‌های مجاز، failover، بودجه و منابع محلی، سطح ریسک، ابزارها، approval gate و رفتار زمان نبود مدل جایگزین.
 
 جزئیات معماری در docs/architecture/AUTONOMOUS_BODY_AND_OWNER_CONTROL.md و docs/architecture/BRAIN_ROUTING_AND_FAILOVER.md ثبت شده‌اند. این موارد طراحی/نیازمندی هستند و هنوز قابلیت اجرایی تأییدشده محسوب نمی‌شوند.
+
+## وضعیت اجرایی زیرگام ۴ج-۱ — چرخهٔ عمر durable موتور
+
+- [x] اتصال اولیهٔ موتور به قرارداد `ExecutionStore` از طریق `executeDurableWorkflow`؛ ایجاد queued، ثبت running و ذخیرهٔ وضعیت نهایی به‌همراه خروجی و stepها.
+- [x] تکرار درخواست تکمیل‌شده با کلید idempotency نتیجهٔ ذخیره‌شده را برمی‌گرداند و handlerها را دوباره اجرا نمی‌کند.
+- [x] اجرای نیمه‌تمام queued/running/waiting به‌صورت امن متوقف و برای reconciliation علامت‌گذاری می‌شود؛ اجرای خودکار مجدد انجام نمی‌شود.
+- [ ] checkpoint اتمیک قبل/بعد از هر node و resume از آخرین node تکمیل‌شده هنوز باقی است؛ این تحویل به‌تنهایی بازیابی خودکار اجرای نیمه‌تمام نیست.
+- [ ] تضمین side effect بیرونی، outbox/inbox و reconciliation خودکار هنوز ساخته نشده‌اند.

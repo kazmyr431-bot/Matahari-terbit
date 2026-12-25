@@ -53,3 +53,15 @@
 - `better-sqlite3` یک افزونهٔ native دارد؛ CI لینوکس Node 22 نصب و build آن را می‌آزماید. محیط‌های deployment باید باینری سازگار با سیستم‌عامل/معماری خود داشته باشند.
 
 وضعیت: پیاده‌سازی و آزمون CI تأیید شده است (۳۱ تست موفق، typecheck و production build موفق). این تأیید به adapter SQLite محدود است؛ اجرای workflow هنوز از آن استفاده نمی‌کند.
+
+
+## اتصال اولیهٔ موتور به ذخیره‌ساز — زیرگام ۴ج-۱
+
+در `src/engine/durable-workflow-runner.ts` یک مرز اجرایی سمت سرور اضافه شده است:
+- ابتدا execution با وضعیت queued و کلید idempotency در `ExecutionStore` ایجاد می‌شود؛ سپس running و در پایان وضعیت نهایی، خروجی، خطا و فهرست stepها ذخیره می‌شوند.
+- درخواست تکراری با همان کلید idempotency اگر قبلاً terminal شده باشد، snapshot موجود را برمی‌گرداند و handlerها را دوباره اجرا نمی‌کند.
+- اگر رکورد موجود queued/running/waiting باشد، `DurableExecutionRecoveryRequiredError` صادر می‌شود. این رفتار عمدی است: ممکن است side effect بیرونی قبل از crash رخ داده باشد اما نتیجه هنوز ذخیره نشده باشد؛ replay کورکورانه ناامن است.
+- آزمون SQLite چرخهٔ ذخیره‌سازی، بازگشایی دیتابیس، عدم اجرای دوبارهٔ درخواست تکمیل‌شده و توقف امن اجرای نیمه‌تمام را پوشش می‌دهد.
+
+### محدودیت صریح این زیرگام
+این اولین اتصال durable lifecycle است، نه checkpoint/resume کامل. موتور فعلی هنوز همهٔ nodeها را در یک اجرای in-process اجرا می‌کند و نتیجهٔ stepها را پس از پایان اجرای موتور ذخیره می‌کند؛ بنابراین crash وسط workflow ممکن است وضعیت running باقی بگذارد. checkpoint write-through قبل/بعد هر node، بازسازی branch state و resume از آخرین step پایدار، کار زیرگام بعدی ۴ج است. exactly-once برای side effectهای خارجی ادعا نمی‌شود.

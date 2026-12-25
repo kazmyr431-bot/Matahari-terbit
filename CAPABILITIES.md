@@ -385,10 +385,14 @@
 - اعتبارسنجی ساختاری شناسه‌ها، ارجاع edge/trigger، نوع node، نسخه، timestamp و JSON parameters.
 - ثبت هویت ایجادکنندهٔ workflow و درخواست‌کنندهٔ execution به‌صورت human/agent/system.
 - موتور اجرای حداقلی in-process برای DAG بدون چرخه، ترتیب توپولوژیک، انتقال خروجی گام‌ها، ادغام چند ورودی، ثبت وضعیت گام‌ها و توقف امن پس از شکست.
+- اجرای شرطی با node از نوع condition و انتخاب شاخه بر اساس sourceHandleهای true/yes و false/no؛ شاخهٔ غیرفعال به‌صورت skipped ثبت می‌شود.
+- retry محدود هر node با maxAttempts (۱ تا ۱۰) و timeout هر تلاش با timeoutMs (۱ تا ۳۰۰۰۰۰ میلی‌ثانیه).
 
 ### در انتظار پیاده‌سازی
-- persistence پایدار و بازیابی execution پس از restart.
-- شرط و branch routing، loop، wait/resume، timeout، retry/backoff و idempotency اجرایی.
+- persistence پایدار، checkpoint و بازیابی execution پس از restart.
+- cancellation واقعی handlerها با AbortSignal؛ timeout فعلی Promise را در موتور fail می‌کند اما side effect خارجی را الزاماً متوقف نمی‌کند.
+- idempotency key و سیاست retry امن؛ retry فعلی ممکن است عملیات غیر idempotent را تکرار کند.
+- backoff، مسیر خطای قابل‌تنظیم، loop محدود، merge پیشرفته و wait/resume.
 - scheduler مستقل، ربات بیدارباش مغز و کنترل دستی/خودکار روشن و خاموش.
 - صف پایدار، worker pool، lease و بازیابی job.
 - triggerهای زمان‌بندی‌شده و واقعی، webhook، event و polling.

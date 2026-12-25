@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  createHealthObservation,\n  createOperationalAuditEvent,
+  createHealthObservation,
+  createOperationalAuditEvent,
   evaluateOperationalPolicy,
   OPERATIONAL_CONTRACT_VERSION,
   transitionOperationalState,

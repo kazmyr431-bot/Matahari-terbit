@@ -218,6 +218,18 @@ export class SqliteExecutionStore implements ExecutionStore {
     return row ? deserializeExecution(row) : undefined;
   }
 
+  async findByIdempotencyKey(projectId: string, workflowId: string, idempotencyKey: string): Promise<StoredExecution | undefined> {
+    this.assertOpen();
+    if (!projectId.trim() || !workflowId.trim() || !idempotencyKey.trim()) {
+      throw new TypeError("projectId, workflowId and idempotencyKey are required.");
+    }
+    const row = this.db.prepare(`
+      SELECT snapshot_json FROM executions
+      WHERE project_id = ? AND workflow_id = ? AND idempotency_key = ?
+    `).get(projectId, workflowId, idempotencyKey) as Pick<ExecutionRow, "snapshot_json"> | undefined;
+    return row ? deserializeExecution(row) : undefined;
+  }
+
   async save(execution: StoredExecution, expectedRevision: number): Promise<StoredExecution> {
     this.assertOpen();
     if (!Number.isInteger(expectedRevision) || expectedRevision < 1) {

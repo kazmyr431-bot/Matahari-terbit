@@ -20,6 +20,8 @@ export interface ExecuteDurableWorkflowOptions {
   idempotencyKey?: string;
   handlers?: ReadonlyMap<string, NodeHandler>;
   now?: () => Date;
+  /** Cooperative cancellation; active handlers receive this signal. */
+  signal?: AbortSignal;
 }
 
 export interface DurableWorkflowRun {
@@ -64,7 +66,7 @@ function toStoredSteps(result: EngineExecutionResult): StoredExecutionStep[] {
 }
 
 function toEngineResult(execution: StoredExecution): EngineExecutionResult | undefined {
-  if (execution.status !== "succeeded" && execution.status !== "failed") return undefined;
+  if (execution.status !== "succeeded" && execution.status !== "failed" && execution.status !== "cancelled") return undefined;
   return {
     executionId: execution.executionId,
     workflowId: execution.workflowId,
@@ -111,7 +113,7 @@ export async function executeDurableWorkflow(
   let execution = created.execution;
   let resumeFrom: EngineStepResult[] = [];
   if (!created.created) {
-    if (execution.status === "succeeded" || execution.status === "failed") {
+    if (execution.status === "succeeded" || execution.status === "failed" || execution.status === "cancelled") {
       const result = toEngineResult(execution);
       return { created: false, execution, ...(result ? { result } : {}) };
     }
@@ -162,6 +164,7 @@ export async function executeDurableWorkflow(
       handlers: options.handlers,
       now,
       resumeFrom,
+      signal: options.signal,
       onStepStarted: async (step) => {
         const checkpointAt = now().toISOString();
         const nextSteps = execution.steps.filter((item) => item.nodeId !== step.nodeId);

@@ -220,5 +220,5 @@ export async function executeDurableWorkflow(
     updatedAt: finishedAt,
   }, execution.revision);
 
-  return { created: true, execution, result };
+  return { created: created.created, execution, result };
 }

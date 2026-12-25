@@ -172,7 +172,7 @@ test("requires reconciliation when a node checkpoint is still running", async (t
   });
   let calls = 0;
   await assert.rejects(executeDurableWorkflow({
-    store, executionId: "ambiguous-node", projectId: "project-1", definition,
+    store, executionId: "ambiguous-retry", projectId: "project-1", definition,
     input: "hello", idempotencyKey: "ambiguous-request",
     handlers: new Map([["append", ({ input }) => { calls += 1; return input; }]]),
   }), DurableExecutionRecoveryRequiredError);

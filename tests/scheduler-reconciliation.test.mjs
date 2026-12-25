@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inspectSchedulerReconciliation } from "../src/scheduler/reconciliation-inspector.ts";
 import { SqliteExecutionStore } from "../src/storage/sqlite-execution-store.ts";
-import { SqliteSchedulerStore } from "../src/scheduler/sqlite-scheduler-store.ts";
+import { SqliteSchedulerStore } from "../src/storage/sqlite-scheduler-store.ts";
 
 async function setup(t) {
   const directory = await mkdtemp(join(tmpdir(), "toloou-reconciliation-"));

@@ -29,8 +29,8 @@
 ### مرحله ۱ — مدل داده و پایه دامنه
 تعریف Project، Workflow، WorkflowVersion، Node، Edge، Trigger، CredentialRef، Execution، ExecutionStep و Event؛ schema نسخه‌دار، شناسه پایدار، اعتبارسنجی گراف و جداسازی پروژه‌ها. پذیرش: schema و تست گراف معتبر/نامعتبر.
 
-### مرحله ۲ — موتور اجرای حداقلی
-اجرای دستی workflow چندمرحله‌ای DAG، انتقال داده، گزارش وضعیت حافظه‌ای هر گام، ثبت خطا و جداسازی engine از UI/HTTP/database. پذیرش: اجرای تکرارپذیر، ترتیب توپولوژیک، انتقال/ادغام ورودی و تست شکست؛ persistence پایدار در مرحلهٔ صف و storage انجام می‌شود.
+### مرحله ۲ — موتور اجرای حداقلی <تکمیل‌شده؛ CI شمارهٔ ۴۵ موفق>
+اجرای دستی workflow چندمرحله‌ای DAG، انتقال داده، گزارش وضعیت حافظه‌ای هر گام، ثبت خطا و جداسازی engine از UI/HTTP/database. پذیرش با آزمون اجرای تکرارپذیر، ترتیب توپولوژیک، انتقال/ادغام ورودی، شکست handler و رد چرخه تأیید شد؛ persistence پایدار در مراحل صف و storage انجام می‌شود.
 
 ### مرحله ۳ — کنترل جریان و شکست
 شرط، branch، merge، loop محدود، wait/resume، timeout، retry، backoff، مسیر خطا و idempotency. پذیرش: تست موفقیت، شکست، resume و restart.
@@ -71,7 +71,7 @@ RBAC، audit، secrets، telemetry، health checks، alerting، backup/restore �
 ## وضعیت اجرای مراحل
 - مرحله ۰ در commit مستند ممیزی، با بررسی ساختار n8n، معماری اجرا/صف/worker، مدل workflow، nodeها/credentialها، مجوز، mobile fit و وضعیت واقعی مخزن طلوع تکمیل شد. گزارش: `docs/architecture/N8N_REFERENCE_AUDIT.md`.
 - مرحله ۱ تکمیل و با CI شمارهٔ ۴۰ تأیید شد؛ قراردادهای دامنه و validator در `src/domain/workflow.ts` و آزمون‌ها در `tests/workflow-domain.test.mjs` هستند.
-- مرحله ۲ در حال اجراست؛ موتور DAG در `src/engine/workflow-engine.ts`، آزمون‌ها در `tests/workflow-engine.test.mjs` و طراحی در `docs/architecture/WORKFLOW_EXECUTION_ENGINE.md` قرار دارند. تکمیل فقط پس از CI سبز اعلام می‌شود.
+- مرحله ۲ تکمیل و با CI شمارهٔ ۴۵ روی commit `e0254059a82f7c9f272c442546b84654be3b7155` تأیید شد؛ موتور DAG در `src/engine/workflow-engine.ts`، آزمون‌ها در `tests/workflow-engine.test.mjs` و طراحی در `docs/architecture/WORKFLOW_EXECUTION_ENGINE.md` هستند. CI شمارهٔ ۴۷ نیز تغییر مستند نقشهٔ راه را بررسی می‌کند.
 - ترتیب وابستگی‌ها: مدل دامنه ← موتور پایه ← کنترل جریان/بازیابی ← زمان‌بند و بیدارباش ← صف/worker ← triggerهای واقعی. API، policy و audit از ابتدا به‌عنوان مرزهای معماری رعایت می‌شوند و سخت‌سازی کامل در مرحلهٔ امنیت انجام می‌شود.
 
 ## قانون اجرای مراحل

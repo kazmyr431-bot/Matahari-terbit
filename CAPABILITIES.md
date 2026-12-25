@@ -558,7 +558,7 @@
 
 | مرحله | قابلیت | وضعیت | شاهد/مانع |
 |---|---|---|---|
-| O0 | قرارداد health، event/audit، وضعیت عملیاتی و policy decision | برنامه‌ریزی‌شده | قرارداد جامع و آزمون transition هنوز تحویل نشده |
+| O0 | قرارداد health، event/audit، وضعیت عملیاتی و policy decision | تکمیل‌شده (قرارداد پایه) | `src/operations/operational-contracts.ts` و `tests/operational-contracts.test.mjs`؛ تست قرارداد، typecheck و build در CI Push #194 و PR #195 روی `b38539554a753b692ce2a490aa7ec63c925e7c79` موفق. هنوز زیرساخت اجرایی health monitor/audit store/policy service محسوب نمی‌شود. |
 | O1 | settlement مالک‌مجاز برای reconciliation زیرگام ۵د-۳ | در انتظار | نیازمند تطبیق terminal، audit و کنترل هم‌زمانی |
 | O2 | scheduler daemon و worker pool محدود | برنامه‌ریزی‌شده | daemon، lease loop، backpressure و recovery هنوز وجود ندارد |
 | O3 | مدیر عملیات و supervisor مأموریت مستقل از session مغز | برنامه‌ریزی‌شده | mission lifecycle و durable supervisor هنوز پیاده‌سازی نشده |

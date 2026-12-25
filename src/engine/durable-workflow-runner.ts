@@ -2,6 +2,7 @@ import type { JsonValue, WorkflowDefinition } from "../domain/workflow.ts";
 import {
   executeWorkflow,
   type EngineExecutionResult,
+  type EngineStepResult,
   type NodeHandler,
 } from "./workflow-engine.ts";
 import {
@@ -27,11 +28,7 @@ export interface DurableWorkflowRun {
   result?: EngineExecutionResult;
 }
 
-/**
- * Persists the execution lifecycle around the in-process engine.
- * Interrupted records are deliberately not replayed until step-level
- * checkpointing and side-effect reconciliation are implemented.
- */
+/** Persists execution lifecycle and safely resumes only from terminal node checkpoints. */
 export class DurableCheckpointPersistenceError extends Error {
   readonly cause: unknown;
 
@@ -90,7 +87,7 @@ function toEngineResult(execution: StoredExecution): EngineExecutionResult | und
   };
 }
 
-/** Creates a durable execution and persists its running and terminal states. */
+/** Creates or safely resumes an execution, then persists its running and terminal states. */
 export async function executeDurableWorkflow(
   options: ExecuteDurableWorkflowOptions,
 ): Promise<DurableWorkflowRun> {
@@ -111,23 +108,50 @@ export async function executeDurableWorkflow(
     revision: 0,
   });
 
+  let execution = created.execution;
+  let resumeFrom: EngineStepResult[] = [];
   if (!created.created) {
-    if (created.execution.status === "queued"
-      || created.execution.status === "running"
-      || created.execution.status === "waiting") {
-      throw new DurableExecutionRecoveryRequiredError(created.execution);
+    if (execution.status === "succeeded" || execution.status === "failed") {
+      const result = toEngineResult(execution);
+      return { created: false, execution, ...(result ? { result } : {}) };
     }
-    const result = toEngineResult(created.execution);
-    return { created: false, execution: created.execution, ...(result ? { result } : {}) };
+    if (execution.status !== "queued" && execution.status !== "running") {
+      throw new DurableExecutionRecoveryRequiredError(execution);
+    }
+    if (execution.projectId !== options.projectId
+      || execution.workflowId !== options.definition.workflowId
+      || execution.workflowVersionId !== options.definition.id
+      || JSON.stringify(execution.input) !== JSON.stringify(options.input)) {
+      throw new DurableExecutionRecoveryRequiredError(execution);
+    }
+    const knownNodes = new Set(options.definition.nodes.map((node) => node.id));
+    const seenNodes = new Set<string>();
+    for (const step of execution.steps) {
+      if (!knownNodes.has(step.nodeId) || seenNodes.has(step.nodeId)
+        || (step.status !== "succeeded" && step.status !== "skipped")) {
+        throw new DurableExecutionRecoveryRequiredError(execution);
+      }
+      seenNodes.add(step.nodeId);
+      resumeFrom.push({
+        nodeId: step.nodeId,
+        status: step.status,
+        attempt: step.attempt,
+        ...(step.input !== undefined ? { input: step.input } : {}),
+        ...(step.output !== undefined ? { output: step.output } : {}),
+        ...(step.error !== undefined ? { error: step.error } : {}),
+        startedAt: step.startedAt ?? execution.createdAt,
+        finishedAt: step.finishedAt ?? execution.updatedAt,
+      });
+    }
   }
 
   const runningAt = now().toISOString();
-  let execution = await options.store.save({
-    ...created.execution,
+  execution = await options.store.save({
+    ...execution,
     status: "running",
-    startedAt: runningAt,
+    startedAt: execution.startedAt ?? runningAt,
     updatedAt: runningAt,
-  }, created.execution.revision);
+  }, execution.revision);
 
   let result: EngineExecutionResult;
   try {
@@ -137,6 +161,7 @@ export async function executeDurableWorkflow(
       input: options.input,
       handlers: options.handlers,
       now,
+      resumeFrom,
       onStepStarted: async (step) => {
         const checkpointAt = now().toISOString();
         const nextSteps = execution.steps.filter((item) => item.nodeId !== step.nodeId);

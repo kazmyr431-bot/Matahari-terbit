@@ -72,4 +72,7 @@
 - موتور callbackهای `onStepStarted` و `onStepCompleted` را در مرز اجرای هر node منتشر می‌کند.
 - runner پیش از فراخوانی handler وضعیت node را `running` ذخیره می‌کند؛ پس از تکمیل/شکست/skip نیز نتیجهٔ همان node را با optimistic revision در snapshot پایدار می‌نویسد.
 - هر checkpoint فقط پس از موفقیت `ExecutionStore.save` معتبر است؛ اگر ذخیره‌سازی شکست بخورد، اجرای موتور متوقف می‌شود.
-- این مرحله هنوز replay/resume خودکار را انجام نمی‌دهد. پس از restart، nodeهای دارای وضعیت running یا وضعیت مبهم نیازمند reconciliation هستند؛ side effect خارجی exactly-once نیست.
+- زیرگام ۴ج-۳ بازسازی state از nodeهای succeeded/skipped را اضافه می‌کند: خروجی‌های قبلی و انتخاب branch بازیابی می‌شوند و موتور از نخستین node ثبت‌نشده ادامه می‌دهد.
+- رکورد running بدون هیچ node checkpoint قابل ادامه است، زیرا runner پیش از فراخوانی هر handler، checkpoint آن node را پایدار می‌کند.
+- node دارای checkpoint running/failed/waiting یا snapshot ناسازگار خودکار replay نمی‌شود و به reconciliation نیاز دارد.
+- این resume به‌تنهایی side effect خارجی exactly-once نمی‌کند؛ outbox/inbox، reconciliation عملیاتی و هماهنگی چند worker هنوز لازم‌اند.

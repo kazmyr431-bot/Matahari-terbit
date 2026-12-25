@@ -79,7 +79,7 @@ test("does not execute a completed idempotent request a second time after restar
   assert.equal(first.execution.output, repeated.execution.output);
 });
 
-test("requires reconciliation instead of replaying an interrupted execution", async (t) => {
+test("resumes a running execution with no node checkpoint because no handler has started", async (t) => {
   const path = await databasePath(t);
   const store = new SqliteExecutionStore(path);
   t.after(() => store.close());
@@ -91,9 +91,89 @@ test("requires reconciliation instead of replaying an interrupted execution", as
     startedAt: "2026-12-25T12:00:01.000Z", revision: 0,
   });
   let calls = 0;
-  await assert.rejects(executeDurableWorkflow({
+  const resumed = await executeDurableWorkflow({
     store, executionId: "retry-id", projectId: "project-1", definition,
     input: "hello", idempotencyKey: "interrupted-request",
+    handlers: new Map([["append", ({ input }) => { calls += 1; return input + "-resumed"; }]]),
+  });
+  assert.equal(resumed.created, false);
+  assert.equal(resumed.execution.executionId, "interrupted");
+  assert.equal(resumed.execution.status, "succeeded");
+  assert.equal(calls, 1);
+});
+
+
+test("resumes after reopening SQLite without rerunning completed nodes or losing their outputs", async (t) => {
+  const path = await databasePath(t);
+  const firstDefinition = {
+    ...definition,
+    nodes: [
+      definition.nodes[0],
+      { id: "first", kind: "action", type: "first", typeVersion: 1, name: "First", parameters: {} },
+      { id: "second", kind: "action", type: "second", typeVersion: 1, name: "Second", parameters: {} },
+    ],
+    edges: [
+      { id: "edge-1", sourceNodeId: "start", targetNodeId: "first" },
+      { id: "edge-2", sourceNodeId: "first", targetNodeId: "second" },
+    ],
+  };
+  const initialStore = new SqliteExecutionStore(path);
+  await initialStore.create({
+    schemaVersion: 1, executionId: "resume-after-restart", projectId: "project-1",
+    workflowId: firstDefinition.workflowId, workflowVersionId: firstDefinition.id, status: "running",
+    input: "hello", idempotencyKey: "resume-request",
+    steps: [
+      { nodeId: "start", status: "succeeded", attempt: 1, input: "hello", output: "hello",
+        startedAt: "2026-12-25T12:00:01.000Z", finishedAt: "2026-12-25T12:00:02.000Z" },
+      { nodeId: "first", status: "succeeded", attempt: 1, input: "hello", output: "hello-one",
+        startedAt: "2026-12-25T12:00:03.000Z", finishedAt: "2026-12-25T12:00:04.000Z" },
+    ],
+    createdAt: "2026-12-25T12:00:00.000Z", updatedAt: "2026-12-25T12:00:04.000Z",
+    startedAt: "2026-12-25T12:00:00.500Z", revision: 0,
+  });
+  initialStore.close();
+
+  const reopened = new SqliteExecutionStore(path);
+  t.after(() => reopened.close());
+  let firstCalls = 0;
+  let secondCalls = 0;
+  const resumed = await executeDurableWorkflow({
+    store: reopened, executionId: "new-request-id", projectId: "project-1",
+    definition: firstDefinition, input: "hello", idempotencyKey: "resume-request",
+    handlers: new Map([
+      ["first", ({ input }) => { firstCalls += 1; return String(input) + "-wrong"; }],
+      ["second", ({ input }) => { secondCalls += 1; return String(input) + "-two"; }],
+    ]),
+  });
+  assert.equal(resumed.created, false);
+  assert.equal(resumed.execution.status, "succeeded");
+  assert.equal(resumed.execution.executionId, "resume-after-restart");
+  assert.equal(resumed.execution.output, "hello-one-two");
+  assert.equal(resumed.execution.steps.length, 3);
+  assert.equal(resumed.execution.steps[1].output, "hello-one");
+  assert.equal(firstCalls, 0);
+  assert.equal(secondCalls, 1);
+});
+
+test("requires reconciliation when a node checkpoint is still running", async (t) => {
+  const path = await databasePath(t);
+  const store = new SqliteExecutionStore(path);
+  t.after(() => store.close());
+  await store.create({
+    schemaVersion: 1, executionId: "ambiguous-node", projectId: "project-1",
+    workflowId: definition.workflowId, workflowVersionId: definition.id, status: "running",
+    input: "hello", idempotencyKey: "ambiguous-request",
+    steps: [
+      { nodeId: "start", status: "succeeded", attempt: 1, input: "hello", output: "hello" },
+      { nodeId: "work", status: "running", attempt: 1, input: "hello" },
+    ],
+    createdAt: "2026-12-25T12:00:00.000Z", updatedAt: "2026-12-25T12:00:04.000Z",
+    revision: 0,
+  });
+  let calls = 0;
+  await assert.rejects(executeDurableWorkflow({
+    store, executionId: "ambiguous-node", projectId: "project-1", definition,
+    input: "hello", idempotencyKey: "ambiguous-request",
     handlers: new Map([["append", ({ input }) => { calls += 1; return input; }]]),
   }), DurableExecutionRecoveryRequiredError);
   assert.equal(calls, 0);

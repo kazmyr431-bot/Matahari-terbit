@@ -460,9 +460,17 @@
 - [ ] تضمین side effect بیرونی، outbox/inbox و reconciliation خودکار هنوز ساخته نشده‌اند.
 
 
-## وضعیت اجرایی زیرگام ۴ج-۲ — checkpoint write-through
+## وضعیت اجرایی زیرگام ۴ج-۲ — checkpoint write-through <تکمیل‌شده؛ CI تأییدشده>
 - [x] ثبت پایدار وضعیت running هر node پیش از اجرای handler.
 - [x] ثبت پایدار نتیجهٔ succeeded/failed/skipped هر node بلافاصله پس از پایان آن.
 - [x] استفاده از revision کنترل‌شده برای جلوگیری از overwrite هم‌زمان checkpointها.
-- [ ] بازسازی state و resume از آخرین node تکمیل‌شده پس از restart هنوز pending است.
-- [ ] node نیمه‌تمام و side effect مبهم همچنان به reconciliation نیاز دارد.
+- [x] اگر ذخیرهٔ نتیجه پس از side effect شکست بخورد، وضعیت running مبهم حفظ می‌شود و خطای checkpoint جداگانه به caller می‌رسد.
+- [x] آزمون خرابی ذخیره‌سازی پس از اجرای handler.
+
+## وضعیت اجرایی زیرگام ۴ج-۳ — resume از checkpoint <پیاده‌سازی اولیه؛ در انتظار CI>
+- [x] بازیابی خروجی و وضعیت branch گام‌های succeeded/skipped از snapshot پایدار.
+- [x] ادامه از نخستین گام ثبت‌نشده، بدون اجرای دوبارهٔ گام‌های تکمیل‌شده.
+- [x] resume پس از بستن و بازگشایی SQLite و حفظ انتقال خروجی بین nodeها.
+- [x] اجرای امن رکورد running بدون هیچ node checkpoint؛ چون runner پیش از handler، checkpoint running را پایدار می‌کند.
+- [x] گام دارای وضعیت running/failed/waiting یا checkpoint ناسازگار همچنان نیازمند reconciliation است؛ replay خودکار انجام نمی‌شود.
+- [ ] بازیابی خودکار side effect مبهم، outbox/inbox و هماهنگی چند worker هنوز ساخته نشده‌اند.

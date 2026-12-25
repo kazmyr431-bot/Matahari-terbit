@@ -38,6 +38,8 @@ export interface ExecuteWorkflowOptions {
   input: JsonValue;
   handlers?: ReadonlyMap<string, NodeHandler>;
   now?: () => Date;
+  /** Previously persisted successful/skipped steps to restore after a process restart. */
+  resumeFrom?: readonly EngineStepResult[];
   onStepStarted?: (step: Omit<EngineStepResult, "finishedAt" | "output" | "error">) => void | Promise<void>;
   onStepCompleted?: (step: EngineStepResult) => void | Promise<void>;
 }
@@ -99,6 +101,16 @@ export async function executeWorkflow(options: ExecuteWorkflowOptions): Promise<
   const branchChoices = new Map<string, boolean>();
   const steps: EngineStepResult[] = [];
   const skipped = new Set<string>();
+  const restored = new Map<string, EngineStepResult>();
+  for (const step of options.resumeFrom ?? []) {
+    if (!definition.nodes.some((node) => node.id === step.nodeId) || restored.has(step.nodeId)) {
+      throw new WorkflowPlanError("Resume checkpoint contains an unknown or duplicate node.");
+    }
+    if (step.status !== "succeeded" && step.status !== "skipped") {
+      throw new WorkflowPlanError("Only successful or skipped nodes can be restored automatically.");
+    }
+    restored.set(step.nodeId, step);
+  }
   let lastOutput: JsonValue | undefined;
   for (const node of ordered) {
     const parents = incoming.get(node.id)!;
@@ -113,6 +125,29 @@ export async function executeWorkflow(options: ExecuteWorkflowOptions): Promise<
       if (handle === "false" || handle === "no") return parentChoice;
       return false;
     });
+    const previous = restored.get(node.id);
+    if (previous) {
+      if (previous.status === "skipped") {
+        if (inactiveParents.length === 0) {
+          throw new WorkflowPlanError('Saved skipped node "' + node.id + '" is not skipped by the restored branch state.');
+        }
+        skipped.add(node.id);
+      } else {
+        if (inactiveParents.length > 0 || previous.output === undefined) {
+          throw new WorkflowPlanError('Saved successful node "' + node.id + '" has inconsistent branch state or no output.');
+        }
+        outputs.set(node.id, previous.output);
+        lastOutput = previous.output;
+        if (node.kind === "condition") {
+          if (typeof previous.output !== "boolean") {
+            throw new WorkflowPlanError('Saved condition node "' + node.id + '" has a non-boolean output.');
+          }
+          branchChoices.set(node.id, previous.output);
+        }
+      }
+      steps.push(previous);
+      continue;
+    }
     if (inactiveParents.length > 0) {
       skipped.add(node.id);
       const at = now().toISOString();

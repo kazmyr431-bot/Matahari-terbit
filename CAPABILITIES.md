@@ -388,6 +388,9 @@
 - اجرای شرطی با node از نوع condition و انتخاب شاخه بر اساس sourceHandleهای true/yes و false/no؛ شاخهٔ غیرفعال به‌صورت skipped ثبت می‌شود.
 - retry محدود هر node با maxAttempts (۱ تا ۱۰) و timeout هر تلاش با timeoutMs (۱ تا ۳۰۰۰۰۰ میلی‌ثانیه).
 
+### پیشرفت زیرساختی (هنوز قابلیت durable تحویل نشده)
+- قرارداد مستقل ذخیره‌سازی execution با snapshot نسخه‌دار، optimistic revision و فهرست executionهای قابل‌بازیابی تعریف شده است؛ adapter فعلی فقط حافظه‌ای و مخصوص تست/توسعه است.
+
 ### در انتظار پیاده‌سازی
 - persistence پایدار، checkpoint و بازیابی execution پس از restart.
 - cancellation واقعی handlerها با AbortSignal؛ timeout فعلی Promise را در موتور fail می‌کند اما side effect خارجی را الزاماً متوقف نمی‌کند.

@@ -35,6 +35,22 @@ export type OperationalEventType =
   | "owner.rest.scheduled" | "owner.rest.completed" | "recovery.started"
   | "recovery.completed" | "guard.alerted";
 
+export type HealthStatus = "healthy" | "degraded" | "unhealthy" | "unknown";
+
+export interface HealthObservation {
+  schemaVersion: typeof OPERATIONAL_CONTRACT_VERSION;
+  observationId: string;
+  subjectType: OperationalStateSnapshot["subjectType"];
+  subjectId: string;
+  status: HealthStatus;
+  observedAt: string;
+  observer: OperationalActor;
+  checkName: string;
+  reason?: string;
+  latencyMs?: number;
+  correlationId: string;
+}
+
 export interface OperationalAuditEvent {
   schemaVersion: typeof OPERATIONAL_CONTRACT_VERSION;
   eventId: string;
@@ -117,6 +133,22 @@ function assertActor(actor: OperationalActor): void {
       "wake_controller", "repairer", "worker"].includes(actor.kind)) {
     throw new TypeError("Operational actor is invalid.");
   }
+}
+
+/** Validate a timestamped health observation; unknown is distinct from healthy. */
+export function createHealthObservation(observation: HealthObservation): HealthObservation {
+  if (!observation || observation.schemaVersion !== OPERATIONAL_CONTRACT_VERSION
+    || !nonEmpty(observation.observationId) || !nonEmpty(observation.subjectId)
+    || !nonEmpty(observation.checkName) || !nonEmpty(observation.correlationId)
+    || !validIso(observation.observedAt)
+    || !["host", "agent", "service", "mission"].includes(observation.subjectType)
+    || !["healthy", "degraded", "unhealthy", "unknown"].includes(observation.status)
+    || (observation.latencyMs !== undefined
+      && (!Number.isFinite(observation.latencyMs) || observation.latencyMs < 0))) {
+    throw new TypeError("Health observation does not match schema version 1.");
+  }
+  assertActor(observation.observer);
+  return { ...observation, observer: { ...observation.observer } };
 }
 
 /** Validate and normalize a version-1 audit event before it enters an event store. */

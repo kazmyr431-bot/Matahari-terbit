@@ -98,3 +98,34 @@ test("requires reconciliation instead of replaying an interrupted execution", as
   }), DurableExecutionRecoveryRequiredError);
   assert.equal(calls, 0);
 });
+
+
+test("keeps an ambiguous running checkpoint when persistence fails after a handler side effect", async (t) => {
+  const path = await databasePath(t);
+  const durableStore = new SqliteExecutionStore(path);
+  t.after(() => durableStore.close());
+  let saves = 0;
+  let handlerCalls = 0;
+  const failingStore = {
+    create: (...args) => durableStore.create(...args),
+    get: (...args) => durableStore.get(...args),
+    listRecoverable: (...args) => durableStore.listRecoverable(...args),
+    save: async (...args) => {
+      saves += 1;
+      // Save 1 marks the execution running, save 2 marks the first node
+      // running, and save 3 is the completion checkpoint after the handler.
+      if (saves === 3) throw new Error("simulated disk write failure");
+      return durableStore.save(...args);
+    },
+  };
+  const { DurableCheckpointPersistenceError } = await import("../src/engine/durable-workflow-runner.ts");
+  await assert.rejects(executeDurableWorkflow({
+    store: failingStore, executionId: "checkpoint-failure", projectId: "project-1",
+    definition, input: "hello",
+    handlers: new Map([["append", ({ input }) => { handlerCalls += 1; return input + "-done"; }]]),
+  }), DurableCheckpointPersistenceError);
+  assert.equal(handlerCalls, 1);
+  const persisted = await durableStore.get("checkpoint-failure");
+  assert.equal(persisted.status, "running");
+  assert.equal(persisted.steps.find((step) => step.nodeId === "work")?.status, "running");
+});

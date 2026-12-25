@@ -32,6 +32,16 @@ export interface DurableWorkflowRun {
  * Interrupted records are deliberately not replayed until step-level
  * checkpointing and side-effect reconciliation are implemented.
  */
+export class DurableCheckpointPersistenceError extends Error {
+  readonly cause: unknown;
+
+  constructor(cause: unknown) {
+    super("A durable execution checkpoint could not be persisted; execution state was left for reconciliation.");
+    this.name = "DurableCheckpointPersistenceError";
+    this.cause = cause;
+  }
+}
+
 export class DurableExecutionRecoveryRequiredError extends Error {
   readonly execution: StoredExecution;
 
@@ -132,7 +142,15 @@ export async function executeDurableWorkflow(
         const nextSteps = execution.steps.filter((item) => item.nodeId !== step.nodeId);
         nextSteps.push({ nodeId: step.nodeId, status: "running", attempt: step.attempt,
           ...(step.input !== undefined ? { input: step.input } : {}), startedAt: step.startedAt });
-        execution = await options.store.save({ ...execution, steps: nextSteps, updatedAt: checkpointAt }, execution.revision);
+        try {
+          try {
+          execution = await options.store.save({ ...execution, steps: nextSteps, updatedAt: checkpointAt }, execution.revision);
+        } catch (error) {
+          throw new DurableCheckpointPersistenceError(error);
+        }
+        } catch (error) {
+          throw new DurableCheckpointPersistenceError(error);
+        }
       },
       onStepCompleted: async (step) => {
         const checkpointAt = now().toISOString();
@@ -146,6 +164,10 @@ export async function executeDurableWorkflow(
       },
     });
   } catch (error) {
+    // A checkpoint write can fail after a handler has already produced an
+    // external side effect. Do not convert that ambiguous outcome to failed:
+    // preserve the last durable snapshot for explicit reconciliation.
+    if (error instanceof DurableCheckpointPersistenceError) throw error;
     const finishedAt = now().toISOString();
     const failure = {
       code: error instanceof Error && error.name === "WorkflowPlanError"

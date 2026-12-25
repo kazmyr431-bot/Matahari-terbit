@@ -539,11 +539,12 @@
 - [x] کار حل‌نشده مانع اجرای occurrence بعدی همان schedule می‌شود.
 - [ ] اتصال به runner و ثبت execution reference در زیرگام بعدی انجام می‌شود.
 
-## وضعیت اجرایی زیرگام ۵د-۱ — اتصال محدود scheduler به durable runner <پیاده‌سازی شده؛ در انتظار CI>
+## وضعیت اجرایی زیرگام ۵د-۱ و ۵د-۲ — اتصال runner و بازرسی reconciliation <تکمیل‌شده؛ CI سبز روی commit `739b915fa1b20e2233ef765dde84b4c52da21a04`>
 - [x] dispatcher محدود، workflow version و ورودی pin‌شدهٔ occurrence را به durable runner تحویل می‌دهد.
 - [x] کلید idempotency occurrence به runner منتقل و execution ID پایدار از occurrence ساخته می‌شود.
 - [x] execution reference در snapshot occurrence ذخیره می‌شود؛ migration SQLite نسخهٔ ۴ ستون nullable متناظر را اضافه می‌کند.
 - [x] وضعیت terminal موفق/ناموفق به occurrence منتقل می‌شود.
 - [x] نتیجهٔ نامعلوم قرنطینه می‌شود و dispatcher اجرای دوم خودکار آغاز نمی‌کند.
 - [x] زیرگام ۵د-۲: بازرسی فقط‌خواندنی occurrenceهای قرنطینه‌شده و تطبیق با execution از طریق شناسهٔ ذخیره‌شده یا کلید idempotency محدود به پروژه/گردش‌کار؛ تطبیق نسخهٔ workflow و ورودی نیز الزامی است.
-- [ ] settlement صریح و مجازشدهٔ نتیجه‌های terminal، daemon، worker pool و wake-up مغز هنوز پیاده‌سازی نشده‌اند؛ settlement حسابرسی‌پذیر زیرگام ۵د-۳ است.
+- [x] آزمون‌های مرتبط با import صحیح SQLite store در CI Push شمارهٔ ۱۶۹ و PR شمارهٔ ۱۷۰ روی commit فوق موفق شدند.
+- [ ] settlement صریح و مجازشدهٔ نتیجه‌های terminal در زیرگام ۵د-۳ باقی است؛ daemon، worker pool، heartbeat، نگهبان‌ها، تعمیرکار و wake-up مغز نیز هنوز پیاده‌سازی نشده‌اند.

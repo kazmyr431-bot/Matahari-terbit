@@ -62,7 +62,7 @@ function topologicalOrder(definition: WorkflowDefinition): WorkflowNode[] {
     }
   }
   if (ordered.length !== definition.nodes.length) {
-    throw new WorkflowPlanError("Workflow contains a cycle; cyclic execution is not supported by the minimal engine.");
+    throw new WorkflowPlanError("Workflow contains a cycle; loop execution is not supported by this engine version.");
   }
   return ordered;
 }
@@ -70,20 +70,44 @@ function asError(error: unknown): { code: string; message: string } {
   if (error instanceof Error) return { code: "node_execution_failed", message: error.message };
   return { code: "node_execution_failed", message: "Node execution failed with an unknown error." };
 }
-/** In-process DAG executor. Durable storage, queueing and resume are later stages. */
+function positiveInteger(value: JsonValue | undefined, fallback: number, maximum: number): number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 1
+    ? Math.min(value, maximum) : fallback;
+}
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  if (timeoutMs <= 0) return promise;
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(Object.assign(new Error("Node execution timed out."), { code: "node_timeout" })), timeoutMs);
+    promise.then((value) => { clearTimeout(timer); resolve(value); }, (error: unknown) => { clearTimeout(timer); reject(error); });
+  });
+}
+/** In-process DAG executor with conditional routing, bounded retries and timeouts. */
 export async function executeWorkflow(options: ExecuteWorkflowOptions): Promise<EngineExecutionResult> {
   const { executionId, definition, input, handlers = new Map() } = options;
   const now = options.now ?? (() => new Date());
   const startedAt = now().toISOString();
   const ordered = topologicalOrder(definition);
   const incoming = new Map(definition.nodes.map((node) => [node.id, [] as string[]]));
-  for (const edge of definition.edges) incoming.get(edge.targetNodeId)!.push(edge.sourceNodeId);
+  const outgoing = new Map(definition.nodes.map((node) => [node.id, [] as typeof definition.edges]));
+  for (const edge of definition.edges) {
+    incoming.get(edge.targetNodeId)!.push(edge.sourceNodeId);
+    outgoing.get(edge.sourceNodeId)!.push(edge);
+  }
   const outputs = new Map<string, JsonValue>();
+  const branchChoices = new Map<string, boolean>();
   const steps: EngineStepResult[] = [];
+  const skipped = new Set<string>();
   let lastOutput: JsonValue | undefined;
-  for (let index = 0; index < ordered.length; index += 1) {
-    const node = ordered[index];
-    const parentIds = incoming.get(node.id)!;
+  for (const node of ordered) {
+    const parents = incoming.get(node.id)!;
+    const inactiveParents = parents.filter((parentId) => skipped.has(parentId));
+    if (inactiveParents.length > 0) {
+      skipped.add(node.id);
+      const at = now().toISOString();
+      steps.push({ nodeId: node.id, status: "skipped", attempt: 0, startedAt: at, finishedAt: at });
+      continue;
+    }
+    const parentIds = parents;
     const inputsByNode: Record<string, JsonValue> = {};
     for (const parentId of parentIds) {
       const parentOutput = outputs.get(parentId);
@@ -91,31 +115,70 @@ export async function executeWorkflow(options: ExecuteWorkflowOptions): Promise<
     }
     const nodeInput: JsonValue = parentIds.length === 0 ? input
       : parentIds.length === 1 ? inputsByNode[parentIds[0]] : inputsByNode;
+    const nodeEdges = outgoing.get(node.id)!;
+    const activeEdges = nodeEdges.filter((edge) => {
+      const choice = branchChoices.get(node.id);
+      if (choice === undefined || edge.sourceHandle === undefined) return true;
+      const handle = edge.sourceHandle.toLowerCase();
+      if (handle === "true" || handle === "yes") return choice;
+      if (handle === "false" || handle === "no") return !choice;
+      return true;
+    });
+    if (node.kind === "condition" && activeEdges.length !== nodeEdges.length) {
+      for (const edge of nodeEdges) if (!activeEdges.includes(edge)) skipped.add(edge.targetNodeId);
+    }
     const stepStartedAt = now().toISOString();
-    try {
-      let output: JsonValue;
-      if (node.kind === "trigger") output = nodeInput;
-      else {
-        const handler = handlers.get(node.type);
-        if (!handler) throw new Error('No executor registered for node type "' + node.type + '".');
-        output = await handler({ executionId, node, input: nodeInput, inputsByNode });
+    const maxAttempts = positiveInteger(node.parameters.maxAttempts, 1, 10);
+    const timeoutMs = positiveInteger(node.parameters.timeoutMs, 0, 300000);
+    let attempt = 0;
+    let output: JsonValue | undefined;
+    let failure: { code: string; message: string } | undefined;
+    while (attempt < maxAttempts) {
+      attempt += 1;
+      try {
+        if (node.kind === "trigger") output = nodeInput;
+        else {
+          const handler = handlers.get(node.type);
+          if (!handler) throw new Error('No executor registered for node type "' + node.type + '".');
+          const pending = Promise.resolve(handler({ executionId, node, input: nodeInput, inputsByNode }));
+          output = await withTimeout(pending, timeoutMs);
+        }
+        failure = undefined;
+        break;
+      } catch (error) {
+        failure = asError(error);
+        if (attempt < maxAttempts) await Promise.resolve();
       }
-      outputs.set(node.id, output);
-      lastOutput = output;
-      steps.push({ nodeId: node.id, status: "succeeded", attempt: 1, input: nodeInput, output,
-        startedAt: stepStartedAt, finishedAt: now().toISOString() });
-    } catch (error) {
-      const failure = asError(error);
-      steps.push({ nodeId: node.id, status: "failed", attempt: 1, input: nodeInput, error: failure,
-        startedAt: stepStartedAt, finishedAt: now().toISOString() });
-      for (const skippedNode of ordered.slice(index + 1)) {
-        const skippedAt = now().toISOString();
-        steps.push({ nodeId: skippedNode.id, status: "skipped", attempt: 0,
-          startedAt: skippedAt, finishedAt: skippedAt });
+    }
+    if (failure) {
+      for (const edge of nodeEdges) skipped.add(edge.targetNodeId);
+      const result = { nodeId: node.id, status: "failed" as const, attempt, input: nodeInput,
+        error: failure, startedAt: stepStartedAt, finishedAt: now().toISOString() };
+      steps.push(result);
+      for (const later of ordered) {
+        if (later.id !== node.id && !steps.some((step) => step.nodeId === later.id)) {
+          skipped.add(later.id);
+          const at = now().toISOString();
+          steps.push({ nodeId: later.id, status: "skipped", attempt: 0, startedAt: at, finishedAt: at });
+        }
       }
       return { executionId, workflowId: definition.workflowId, workflowVersionId: definition.id,
         status: "failed", error: failure, steps, startedAt, finishedAt: now().toISOString() };
     }
+    outputs.set(node.id, output!);
+    lastOutput = output;
+    if (node.kind === "condition") {
+      if (typeof output !== "boolean") {
+        const error = { code: "invalid_condition_output", message: "Condition node handler must return a boolean." };
+        steps.push({ nodeId: node.id, status: "failed", attempt, input: nodeInput, error,
+          startedAt: stepStartedAt, finishedAt: now().toISOString() });
+        return { executionId, workflowId: definition.workflowId, workflowVersionId: definition.id,
+          status: "failed", error, steps, startedAt, finishedAt: now().toISOString() };
+      }
+      branchChoices.set(node.id, output);
+    }
+    steps.push({ nodeId: node.id, status: "succeeded", attempt, input: nodeInput, output: output!,
+      startedAt: stepStartedAt, finishedAt: now().toISOString() });
   }
   return { executionId, workflowId: definition.workflowId, workflowVersionId: definition.id,
     status: "succeeded", output: lastOutput ?? input, steps, startedAt, finishedAt: now().toISOString() };

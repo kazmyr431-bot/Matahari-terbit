@@ -28,7 +28,7 @@ async function setup(t) {
     schemaVersion: 1, scheduleId: "schedule-A", projectId: "project-A",
     workflowId: "workflow-A", workflowVersionId: "version-7", kind: "interval",
     intervalMs: 60000, timezone: "Asia/Baghdad", input: { task: "build" }, enabled: true,
-    nextRunAt: "2026-12-26T09:00:00.000Z", createdAt: "2026-12-26T07:00:00.000Z",
+    nextRunAt: "2026-12-26T08:00:00.000Z", createdAt: "2026-12-26T07:00:00.000Z",
     updatedAt: "2026-12-26T07:00:00.000Z", revision: 1,
   });
   const [claimed] = await schedulerStore.claimDueOccurrences({

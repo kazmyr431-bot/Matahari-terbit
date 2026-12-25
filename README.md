@@ -62,4 +62,4 @@ npm run dev
 - زیرگام ۵الف: قرارداد و ذخیره‌ساز SQLite برای تنظیمات scheduler و scheduleهای interval تکمیل و با CI سبز تأیید شده است؛ پیش‌فرض scheduler خاموش و دستی است. dispatch، daemon، heartbeat و بیدارباش هنوز پیاده‌سازی نشده‌اند.
 
 - زیرگام ۵ب: planner قطعی interval و claim اتمیک occurrence با SQLite، کنترل automatic/enabled و lease قابل‌بازیابی پیاده‌سازی و با CI تأیید شده است.
-- زیرگام ۵ج: مرز پایدار claimed به dispatching، settlement موفق/ناموفق، قرنطینهٔ نتیجهٔ مبهم برای reconciliation و جلوگیری از هم‌پوشانی schedule پیاده‌سازی شده است؛ تا تأیید CI، تحویل نهایی محسوب نمی‌شود. هنوز dispatcher به موتور workflow متصل نیست.
+- زیرگام ۵ج: مرز پایدار claimed به dispatching، settlement موفق/ناموفق، قرنطینهٔ نتیجهٔ مبهم برای reconciliation و جلوگیری از هم‌پوشانی schedule پیاده‌سازی و با CI Push و PR تأیید شده است. هنوز dispatcher به موتور workflow متصل نیست.

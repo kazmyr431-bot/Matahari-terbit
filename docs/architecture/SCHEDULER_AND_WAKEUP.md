@@ -3,7 +3,7 @@
 ## Status
 - Substep 5A (durable schedule/control configuration): completed and CI-verified.
 - Substep 5B (deterministic interval planning and atomic due-occurrence claims): completed and CI-verified.
-- Substep 5C (durable dispatch boundary and settlement/reconciliation states): implementation added; CI verification pending until the branch checks finish.
+- Substep 5C (durable dispatch boundary and settlement/reconciliation states): completed and CI-verified.
 
 ## 5A — Durable configuration
 - `ScheduledWorkflow` pins project, workflow, immutable workflow version, JSON input, interval and next UTC due instant.
@@ -27,7 +27,7 @@
 - An expired claim that never crossed the dispatch boundary may be reclaimed with the same occurrence/idempotency identity.
 - An expired dispatching lease is quarantined as reconciliation_required, not handed to another worker.
 - Unresolved claimed, dispatching or reconciliation-required work blocks a later occurrence for the same schedule, preventing overlap.
-- Existing schema-v2 databases migrate to schema v3 by adding an occurrence state column; existing occurrence rows default to claimed.
+- Existing schema-v2 databases migrate to schema v3 by adding occurrence state and schedule ownership columns; existing occurrence rows default to claimed and their schedule IDs are recovered from the stored snapshots.
 
 ## Boundaries and safety
 - Claiming is not dispatch: no workflow is executed and no brain is woken by this substep.

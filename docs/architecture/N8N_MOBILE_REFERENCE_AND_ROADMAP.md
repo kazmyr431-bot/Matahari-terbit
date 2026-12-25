@@ -59,7 +59,7 @@ scheduler/supervisor جدا از مغز، schedule پایدار، heartbeat، wa
 #### زیرگام ۵ب — planner و claim اتمیک occurrence <تکمیل‌شده؛ CI سبز>
 planner قطعی interval، claim اتمیک با cursor پایدار و lease قابل‌بازیابی؛ بدون dispatch.
 
-#### زیرگام ۵ج — مرز dispatch و reconciliation <پیاده‌سازی شده؛ CI در انتظار>
+#### زیرگام ۵ج — مرز dispatch و reconciliation <تکمیل‌شده؛ CI سبز>
 انتقال durable از claimed به dispatching، settlement موفق/ناموفق، قرنطینهٔ کار مبهم پس از انقضای lease، و جلوگیری از هم‌پوشانی اجرای یک schedule. هنوز اتصال به workflow runner و daemon وجود ندارد.
 
 #### زیرگام ۵د — adapter dispatch به workflow runner

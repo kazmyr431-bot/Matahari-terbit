@@ -4,7 +4,8 @@
 - Substep 5A (durable schedule/control configuration): completed and CI-verified.
 - Substep 5B (deterministic interval planning and atomic due-occurrence claims): completed and CI-verified.
 - Substep 5C (durable dispatch boundary and settlement/reconciliation states): completed and CI-verified.
-- Substep 5D-1 (bounded scheduler-to-runner dispatch and durable execution reference): implementation added; awaiting CI verification.
+- Substep 5D-1 (bounded scheduler-to-runner dispatch and durable execution reference): completed and CI-verified.
+- Substep 5D-2 (read-only reconciliation inspection against durable execution records): implementation added; awaiting CI verification.
 
 ## 5A — Durable configuration
 - `ScheduledWorkflow` pins project, workflow, immutable workflow version, JSON input, interval and next UTC due instant.
@@ -62,5 +63,17 @@
 - If the runner outcome is ambiguous, operator/owner reconciliation remains necessary; no exactly-once guarantee is made for external side effects.
 - Explicit reconciliation actions, execution-reference repair after process interruption, and durable scheduler-to-runner recovery remain follow-up work.
 
+## 5D-2 — Read-only reconciliation inspection
+- `ExecutionStore.findByIdempotencyKey(projectId, workflowId, key)` provides a scoped lookup across terminal and non-terminal records; SQLite enforces uniqueness for that scope.
+- `inspectSchedulerReconciliation` inspects quarantined occurrences, preferring the persisted execution reference and falling back to the scoped idempotency key when the reference was lost between runner creation and scheduler persistence.
+- A candidate is accepted only when project, workflow, immutable workflow version, idempotency key and JSON input all match the pinned occurrence.
+- Results distinguish matched terminal, matched in-progress, missing execution and mismatched execution; recommendations are advisory.
+- Inspection is read-only: it never settles scheduler rows, resumes a runner, retries a handler or assumes an external side effect did not occur.
+
+## Boundaries and safety (5D-2)
+- Missing or mismatched execution records require manual review before any retry; absence from the execution store is not proof that an external side effect did not occur.
+- Terminal matches may be used by a later explicit, lease-independent owner-authorized settlement step; this substep does not mutate occurrence state.
+- In-memory execution lookup is process-local and not suitable for production recovery; durable reconciliation requires the SQLite or another durable adapter.
+
 ## Next
-Substep 5D-2 should add explicit reconciliation of quarantined occurrences against durable execution records, without replaying ambiguous external side effects.
+Substep 5D-3 should add explicit owner-authorized settlement of verified terminal matches with an audit record and concurrency protection; it must not resume ambiguous work automatically.

@@ -5,7 +5,7 @@
 - Substep 5B (deterministic interval planning and atomic due-occurrence claims): completed and CI-verified.
 - Substep 5C (durable dispatch boundary and settlement/reconciliation states): completed and CI-verified.
 - Substep 5D-1 (bounded scheduler-to-runner dispatch and durable execution reference): completed and CI-verified.
-- Substep 5D-2 (read-only reconciliation inspection against durable execution records): implementation added; awaiting CI verification.
+- Substep 5D-2 (read-only reconciliation inspection against durable execution records): completed and CI-verified on commit `739b915fa1b20e2233ef765dde84b4c52da21a04` (Push run 169 and PR run 170).
 
 ## 5A — Durable configuration
 - `ScheduledWorkflow` pins project, workflow, immutable workflow version, JSON input, interval and next UTC due instant.
@@ -49,7 +49,7 @@
 - Expired dispatching work is quarantined, never automatically replayed.
 - Unresolved work prevents overlapping occurrences for the same schedule.
 
-## 5D-1 — Bounded dispatcher adapter (implementation awaiting CI)
+## 5D-1 — Bounded dispatcher adapter (completed and CI-verified)
 - `dispatchSchedulerOccurrence` crosses the existing durable dispatch boundary and hands the pinned project/workflow/version/input to `executeDurableWorkflow`.
 - The scheduler occurrence id determines a stable execution ID; the occurrence idempotency key is passed to the execution store/runner.
 - The actual execution ID returned by the durable runner is persisted on the occurrence. SQLite schema v4 adds the nullable execution reference while preserving earlier occurrence snapshots.
@@ -63,7 +63,7 @@
 - If the runner outcome is ambiguous, operator/owner reconciliation remains necessary; no exactly-once guarantee is made for external side effects.
 - Explicit reconciliation actions, execution-reference repair after process interruption, and durable scheduler-to-runner recovery remain follow-up work.
 
-## 5D-2 — Read-only reconciliation inspection
+## 5D-2 — Read-only reconciliation inspection (completed and CI-verified)
 - `ExecutionStore.findByIdempotencyKey(projectId, workflowId, key)` provides a scoped lookup across terminal and non-terminal records; SQLite enforces uniqueness for that scope.
 - `inspectSchedulerReconciliation` inspects quarantined occurrences, preferring the persisted execution reference and falling back to the scoped idempotency key when the reference was lost between runner creation and scheduler persistence.
 - A candidate is accepted only when project, workflow, immutable workflow version, idempotency key and JSON input all match the pinned occurrence.

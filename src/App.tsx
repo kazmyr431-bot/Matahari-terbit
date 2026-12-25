@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import i18n from "./i18n";
+import i18n, { followDeviceLanguage, setLanguagePreference } from "./i18n";
 
 type SectionKey = "overview" | "agents" | "projects" | "workflows" | "connections" | "security" | "settings";
 
@@ -34,7 +34,7 @@ export default function App() {
   ] as const;
 
   const changeLanguage = () => {
-    void i18n.changeLanguage(i18n.language.startsWith("fa") ? "en" : "fa");
+    setLanguagePreference(i18n.language.startsWith("fa") ? "en" : "fa");
   };
 
   const selectSection = (section: SectionKey) => {
@@ -101,6 +101,7 @@ export default function App() {
               <i />
             </button>
             <button className="language-button" onClick={changeLanguage}>{t("header.language")}</button>
+            <button className="language-button" onClick={followDeviceLanguage}>{t("header.followDevice")}</button>
             <div className="profile-avatar" aria-label={t("header.profile")}>م</div>
           </div>
         </header>

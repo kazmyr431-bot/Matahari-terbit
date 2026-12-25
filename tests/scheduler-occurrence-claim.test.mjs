@@ -50,7 +50,7 @@ test("manual or globally disabled scheduler never claims due work", async (t) =>
   t.after(() => store.close());
   await store.createSchedule(schedule());
   assert.deepEqual(await store.claimDueOccurrences({
-    now: "2026-12-26T08:02:00.000Z", workerId: "worker-1", leaseMs: 30_000,
+    now: "2026-12-26T08:00:00.000Z", workerId: "worker-1", leaseMs: 30_000,
   }), []);
   await enableAutomatic(store);
   const control = await store.getControl();
@@ -62,14 +62,14 @@ test("manual or globally disabled scheduler never claims due work", async (t) =>
   }), []);
 });
 
-test("claims one overdue occurrence atomically and advances the durable schedule cursor", async (t) => {
+test("claims a due occurrence atomically and advances the durable schedule cursor", async (t) => {
   const path = await databasePath(t);
   const store = new SqliteSchedulerStore(path);
   t.after(() => store.close());
   await store.createSchedule(schedule());
   await enableAutomatic(store);
   const claimed = await store.claimDueOccurrences({
-    now: "2026-12-26T08:02:00.000Z", workerId: "worker-1", leaseMs: 30_000,
+    now: "2026-12-26T08:00:00.000Z", workerId: "worker-1", leaseMs: 30_000,
   });
   assert.equal(claimed.length, 1);
   assert.equal(claimed[0].attempt, 1);

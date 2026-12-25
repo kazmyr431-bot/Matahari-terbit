@@ -61,3 +61,14 @@
 - MDN CSS logical properties و HTML dir — https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Logical_properties_and_values و https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/dir
 
 الگوهای فنی و مستندات رسمی بررسی شده‌اند؛ کد اختصاصی هیچ پروژه‌ای کپی نشده است.
+
+
+## وضعیت نمونهٔ اولیه
+
+- فایل‌های پایهٔ React، TypeScript و Vite ایجاد شده‌اند.
+- نمونهٔ داشبورد فارسی/RTL، تعویض آزمایشی زبان فارسی و انگلیسی، و چیدمان واکنش‌گرا اضافه شده‌اند.
+- منابع ترجمه در `src/locales/fa.json` و `src/locales/en.json` قرار دارند.
+- گردش‌کار CI برای اجرای typecheck و build اضافه شده است.
+- تا زمان ثبت این به‌روزرسانی، اجرای CI برای commit شاخه در پاسخ GitHub قابل مشاهده نبود؛ بنابراین build و typecheck را موفق اعلام نمی‌کنیم.
+- lockfile هنوز تولید و commit نشده است؛ پیش از تثبیت نسخه‌ها و انتشار، باید با اجرای نصب واقعی ایجاد شود.
+- نمونهٔ فعلی backend ندارد و فقط وضعیت خالی/نمایشی را نشان می‌دهد.

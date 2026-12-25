@@ -53,6 +53,18 @@ adapter سمت سرور Node.js در `src/storage/sqlite-execution-store.ts` ب�
 ### مرحله ۵ — زمان‌بند مستقل و بیدارباش مغز
 scheduler/supervisor جدا از مغز، schedule پایدار، heartbeat، wake/sleep، کنترل دستی و خودکار، watchdog، crash-loop protection و audit. پذیرش: خواب/خاموشی مغز، بیدارباش و ادامه از checkpoint در محیط آزمایشی.
 
+#### زیرگام ۵الف — ذخیره‌سازی تنظیمات scheduler <تکمیل‌شده؛ CI سبز>
+تنظیمات پایدار schedule و کنترل global دستی/خودکار در SQLite؛ پیش‌فرض خاموش و دستی.
+
+#### زیرگام ۵ب — planner و claim اتمیک occurrence <تکمیل‌شده؛ CI سبز>
+planner قطعی interval، claim اتمیک با cursor پایدار و lease قابل‌بازیابی؛ بدون dispatch.
+
+#### زیرگام ۵ج — مرز dispatch و reconciliation <پیاده‌سازی شده؛ CI در انتظار>
+انتقال durable از claimed به dispatching، settlement موفق/ناموفق، قرنطینهٔ کار مبهم پس از انقضای lease، و جلوگیری از هم‌پوشانی اجرای یک schedule. هنوز اتصال به workflow runner و daemon وجود ندارد.
+
+#### زیرگام ۵د — adapter dispatch به workflow runner
+اتصال occurrenceهای پین‌شده به runner پایدار، ثبت execution reference و reconciliation صریح؛ عدم replay خودکار side effectهای مبهم.
+
 ### مرحله ۶ — صف پایدار و workerها
 صف، worker pool، concurrency، lease/lock، heartbeat و بازیابی job رهاشده. پذیرش: توقف worker وسط کار و بازیابی بدون اجرای تکراری.
 

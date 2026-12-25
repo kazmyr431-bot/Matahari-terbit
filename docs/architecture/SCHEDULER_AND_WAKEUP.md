@@ -2,7 +2,8 @@
 
 ## Status
 - Substep 5A (durable schedule/control configuration): completed and CI-verified.
-- Substep 5B (deterministic interval planning and atomic due-occurrence claims): implementation added; CI verification pending until the branch checks finish.
+- Substep 5B (deterministic interval planning and atomic due-occurrence claims): completed and CI-verified.
+- Substep 5C (durable dispatch boundary and settlement/reconciliation states): implementation added; CI verification pending until the branch checks finish.
 
 ## 5A — Durable configuration
 - `ScheduledWorkflow` pins project, workflow, immutable workflow version, JSON input, interval and next UTC due instant.
@@ -19,9 +20,18 @@
 - No claim is created or reclaimed unless global control is enabled and mode is automatic. Schedule enabled status is also required.
 - Existing 5A databases migrate from schema v1 to v2 without recreating schedule/control tables.
 
+## 5C — Durable dispatch boundary and reconciliation
+- A claimed occurrence must cross an explicit durable claimed-to-dispatching transition before a dispatcher may invoke the workflow executor.
+- Only the current lease owner may begin dispatch or settle the occurrence; dispatch start requires automatic mode to remain enabled and the lease to remain valid.
+- Settlement records succeeded or failed. If the executor outcome is uncertain, it records reconciliation_required; uncertain work is never treated as safe to replay.
+- An expired claim that never crossed the dispatch boundary may be reclaimed with the same occurrence/idempotency identity.
+- An expired dispatching lease is quarantined as reconciliation_required, not handed to another worker.
+- Unresolved claimed, dispatching or reconciliation-required work blocks a later occurrence for the same schedule, preventing overlap.
+- Existing schema-v2 databases migrate to schema v3 by adding an occurrence state column; existing occurrence rows default to claimed.
+
 ## Boundaries and safety
 - Claiming is not dispatch: no workflow is executed and no brain is woken by this substep.
-- The current claim record is leased and reassignable after expiry; a later dispatcher must settle/reconcile outcomes before treating external work as complete.
+- A claim is reassignable only before the durable dispatch boundary. Once dispatch starts, an expired lease is ambiguous and requires reconciliation.
 - Stable idempotency keys help prevent duplicate effects but cannot guarantee exactly-once behavior in external systems.
 - No long-running timer daemon, heartbeat, watchdog, worker pool, manual trigger API or calendar recurrence is included.
 - The brain is intended to direct ordinary operations through scoped tools and policy; the owner retains final authority over policy, budgets, permissions, approvals and emergency stop.
@@ -33,6 +43,9 @@
 - Independent connections cannot claim the same occurrence twice.
 - Lease expiry reclaims the same occurrence identity and idempotency key.
 - Workflow version and input are pinned in the occurrence snapshot.
+- Only the lease owner can cross the dispatch boundary and settle.
+- Expired dispatching work is quarantined, never automatically replayed.
+- Unresolved work prevents overlapping occurrences for the same schedule.
 
 ## Next
-Substep 5C should add a durable dispatcher boundary and occurrence settlement/reconciliation before a long-running scheduler daemon or brain wake-up is introduced.
+Substep 5D should add a bounded dispatcher adapter that hands pinned occurrences to the durable workflow runner, persists execution references and supports explicit reconciliation. It must not automatically replay ambiguous external side effects.

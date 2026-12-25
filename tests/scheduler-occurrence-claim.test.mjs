@@ -118,3 +118,87 @@ test("expired lease is reclaimed with the same idempotency key and an incremente
   assert.equal(reclaimed[0].attempt, 2);
   assert.equal(reclaimed[0].workerId, "worker-B");
 });
+
+
+test("dispatch boundary is owned by the claiming worker and terminal settlement is durable", async (t) => {
+  const path = await databasePath(t);
+  const store = new SqliteSchedulerStore(path);
+  t.after(() => store.close());
+  await store.createSchedule(schedule());
+  await enableAutomatic(store);
+  const [occurrence] = await store.claimDueOccurrences({
+    now: "2026-12-26T08:00:00.000Z", workerId: "worker-A", leaseMs: 30_000,
+  });
+  await assert.rejects(() => store.beginOccurrenceDispatch({
+    occurrenceId: occurrence.occurrenceId, workerId: "worker-B",
+    now: "2026-12-26T08:00:01.000Z",
+  }), /not claimable/);
+  const dispatching = await store.beginOccurrenceDispatch({
+    occurrenceId: occurrence.occurrenceId, workerId: "worker-A",
+    now: "2026-12-26T08:00:01.000Z",
+  });
+  assert.equal(dispatching.state, "dispatching");
+  assert.equal(dispatching.dispatchStartedAt, "2026-12-26T08:00:01.000Z");
+  const settled = await store.settleOccurrence({
+    occurrenceId: occurrence.occurrenceId, workerId: "worker-A",
+    settledAt: "2026-12-26T08:00:02.000Z", outcome: "succeeded",
+  });
+  assert.equal(settled.state, "succeeded");
+  assert.equal(settled.settledAt, "2026-12-26T08:00:02.000Z");
+  await assert.rejects(() => store.settleOccurrence({
+    occurrenceId: occurrence.occurrenceId, workerId: "worker-A",
+    settledAt: "2026-12-26T08:00:03.000Z", outcome: "succeeded",
+  }), /Only the dispatching worker/);
+});
+
+test("expired dispatching work is quarantined for reconciliation and never auto-reclaimed", async (t) => {
+  const path = await databasePath(t);
+  const store = new SqliteSchedulerStore(path);
+  t.after(() => store.close());
+  await store.createSchedule(schedule());
+  await enableAutomatic(store);
+  const [occurrence] = await store.claimDueOccurrences({
+    now: "2026-12-26T08:00:00.000Z", workerId: "worker-A", leaseMs: 5_000,
+  });
+  await store.beginOccurrenceDispatch({
+    occurrenceId: occurrence.occurrenceId, workerId: "worker-A",
+    now: "2026-12-26T08:00:01.000Z",
+  });
+  const nextClaims = await store.claimDueOccurrences({
+    now: "2026-12-26T08:00:06.000Z", workerId: "worker-B", leaseMs: 5_000,
+  });
+  assert.deepEqual(nextClaims, []);
+  const pending = await store.listReconciliationRequired();
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].state, "reconciliation_required");
+  assert.equal(pending[0].occurrenceId, occurrence.occurrenceId);
+  assert.equal(pending[0].idempotencyKey, occurrence.idempotencyKey);
+  assert.equal(pending[0].workerId, "worker-A");
+  assert.equal(pending[0].reconciliationRequiredAt, "2026-12-26T08:00:06.000Z");
+});
+
+test("an unresolved occurrence blocks overlapping work for the same schedule", async (t) => {
+  const path = await databasePath(t);
+  const store = new SqliteSchedulerStore(path);
+  t.after(() => store.close());
+  await store.createSchedule(schedule());
+  await enableAutomatic(store);
+  const [first] = await store.claimDueOccurrences({
+    now: "2026-12-26T08:00:00.000Z", workerId: "worker-A", leaseMs: 120_000,
+  });
+  await store.beginOccurrenceDispatch({
+    occurrenceId: first.occurrenceId, workerId: "worker-A",
+    now: "2026-12-26T08:00:01.000Z",
+  });
+  assert.deepEqual(await store.claimDueOccurrences({
+    now: "2026-12-26T08:01:00.000Z", workerId: "worker-B", leaseMs: 30_000,
+  }), []);
+  await store.settleOccurrence({
+    occurrenceId: first.occurrenceId, workerId: "worker-A",
+    settledAt: "2026-12-26T08:01:01.000Z", outcome: "succeeded",
+  });
+  const [second] = await store.claimDueOccurrences({
+    now: "2026-12-26T08:01:02.000Z", workerId: "worker-B", leaseMs: 30_000,
+  });
+  assert.equal(second.scheduledAt, "2026-12-26T08:01:00.000Z");
+});

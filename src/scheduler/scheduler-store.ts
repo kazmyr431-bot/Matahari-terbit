@@ -27,8 +27,15 @@ export interface SchedulerControlState {
   revision: number;
 }
 
+export type SchedulerOccurrenceState =
+  | "claimed" | "dispatching" | "succeeded" | "failed" | "reconciliation_required";
+
 export interface SchedulerOccurrence {
   occurrenceId: string;
+  state: SchedulerOccurrenceState;
+  dispatchStartedAt?: string;
+  settledAt?: string;
+  reconciliationRequiredAt?: string;
   scheduleId: string;
   projectId: string;
   workflowId: string;
@@ -47,6 +54,19 @@ export interface ClaimDueOccurrencesOptions {
   workerId: string;
   limit?: number;
   leaseMs: number;
+}
+
+export interface BeginOccurrenceDispatchOptions {
+  occurrenceId: string;
+  workerId: string;
+  now: string;
+}
+
+export interface SettleOccurrenceOptions {
+  occurrenceId: string;
+  workerId: string;
+  settledAt: string;
+  outcome: "succeeded" | "failed" | "reconciliation_required";
 }
 
 export class SchedulerStoreConflictError extends Error {
@@ -73,4 +93,7 @@ export interface SchedulerStore {
   getControl(): Promise<SchedulerControlState>;
   saveControl(state: SchedulerControlState, expectedRevision: number): Promise<SchedulerControlState>;
   claimDueOccurrences(options: ClaimDueOccurrencesOptions): Promise<SchedulerOccurrence[]>;
+  beginOccurrenceDispatch(options: BeginOccurrenceDispatchOptions): Promise<SchedulerOccurrence>;
+  settleOccurrence(options: SettleOccurrenceOptions): Promise<SchedulerOccurrence>;
+  listReconciliationRequired(limit?: number): Promise<SchedulerOccurrence[]>;
 }

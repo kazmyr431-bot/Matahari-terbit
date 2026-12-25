@@ -18,11 +18,10 @@ function cloneJson<T>(value: T): T {
 }
 
 function isIsoDate(value: unknown): value is string {
-  return typeof value === "string"
-    && /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$/.test(value)
-    && !Number.isNaN(Date.parse(value));
+  if (typeof value !== "string" || !value.endsWith("Z")) return false;
+  const timestamp = Date.parse(value);
+  return !Number.isNaN(timestamp) && new Date(timestamp).toISOString() === value;
 }
-
 function validateTimezone(timezone: unknown): timezone is string {
   if (typeof timezone !== "string" || !timezone.trim()) return false;
   try {

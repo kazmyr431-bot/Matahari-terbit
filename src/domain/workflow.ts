@@ -217,7 +217,7 @@ export function validateWorkflowDefinition(
     return [{ path: "$", code: "invalid_type", message: "Workflow definition must be an object." }];
   }
 
-  for (const key of ["id", "workflowId", "createdBy"] as const) {
+  for (const key of ["id", "workflowId"] as const) {
     if (!isNonEmptyString(value[key])) add(key, "required", `${key} must be a non-empty string.`);
   }
   if (!Number.isInteger(value.version) || (value.version as number) < 1) {

@@ -7,7 +7,7 @@ const validDefinition = () => ({
   workflowId: "workflow-1",
   version: 1,
   createdAt: "2026-12-25T12:00:00.000Z",
-  createdBy: "user-1",
+  createdBy: { kind: "human", id: "user-1" },
   nodes: [
     { id: "trigger-1", kind: "trigger", type: "manual", typeVersion: 1, name: "Start", parameters: {} },
     { id: "action-1", kind: "action", type: "notify", typeVersion: 1, name: "Notify", parameters: { message: "hello" } },
@@ -53,4 +53,16 @@ test("rejects malformed trigger references", () => {
   const definition = validDefinition();
   definition.triggers[0].nodeId = "missing-node";
   assert.ok(validateWorkflowDefinition(definition).some((issue) => issue.code === "unknown_node"));
+});
+
+test("accepts an agent as the workflow author", () => {
+  const definition = validDefinition();
+  definition.createdBy = { kind: "agent", id: "agent-planner" };
+  assert.deepEqual(validateWorkflowDefinition(definition), []);
+});
+
+test("rejects workflow definitions without a valid actor identity", () => {
+  const definition = validDefinition();
+  definition.createdBy = { kind: "robot", id: "" };
+  assert.ok(validateWorkflowDefinition(definition).some((issue) => issue.code === "invalid_actor"));
 });

@@ -4,6 +4,7 @@
 - Substep 5A (durable schedule/control configuration): completed and CI-verified.
 - Substep 5B (deterministic interval planning and atomic due-occurrence claims): completed and CI-verified.
 - Substep 5C (durable dispatch boundary and settlement/reconciliation states): completed and CI-verified.
+- Substep 5D-1 (bounded scheduler-to-runner dispatch and durable execution reference): implementation added; awaiting CI verification.
 
 ## 5A — Durable configuration
 - `ScheduledWorkflow` pins project, workflow, immutable workflow version, JSON input, interval and next UTC due instant.
@@ -47,5 +48,19 @@
 - Expired dispatching work is quarantined, never automatically replayed.
 - Unresolved work prevents overlapping occurrences for the same schedule.
 
+## 5D-1 — Bounded dispatcher adapter (implementation awaiting CI)
+- `dispatchSchedulerOccurrence` crosses the existing durable dispatch boundary and hands the pinned project/workflow/version/input to `executeDurableWorkflow`.
+- The scheduler occurrence id determines a stable execution ID; the occurrence idempotency key is passed to the execution store/runner.
+- The actual execution ID returned by the durable runner is persisted on the occurrence. SQLite schema v4 adds the nullable execution reference while preserving earlier occurrence snapshots.
+- Terminal runner success settles the occurrence as succeeded; terminal failure/cancellation settles it as failed.
+- Any uncertain runner outcome is quarantined as reconciliation_required. The dispatcher does not automatically invoke the runner a second time.
+- This is a bounded callable adapter, not a daemon, worker pool, automatic recovery loop or brain wake-up service.
+
+## Boundaries and safety (5D-1)
+- The workflow definition resolver must return the exact pinned workflow id and immutable version id; mismatches are rejected before runner execution.
+- The dispatcher relies on the durable execution store's atomic scoped idempotency key and stable execution ID.
+- If the runner outcome is ambiguous, operator/owner reconciliation remains necessary; no exactly-once guarantee is made for external side effects.
+- Explicit reconciliation actions, execution-reference repair after process interruption, and durable scheduler-to-runner recovery remain follow-up work.
+
 ## Next
-Substep 5D should add a bounded dispatcher adapter that hands pinned occurrences to the durable workflow runner, persists execution references and supports explicit reconciliation. It must not automatically replay ambiguous external side effects.
+Substep 5D-2 should add explicit reconciliation of quarantined occurrences against durable execution records, without replaying ambiguous external side effects.

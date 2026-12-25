@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inspectSchedulerReconciliation } from "../src/scheduler/reconciliation-inspector.ts";
 import { SqliteExecutionStore } from "../src/storage/sqlite-execution-store.ts";
-import { SqliteSchedulerStore } from "../src/storage/sqlite-scheduler-store.ts";
+import { SqliteSchedulerStore } from "../src/scheduler/sqlite-scheduler-store.ts";
 
 async function setup(t) {
   const directory = await mkdtemp(join(tmpdir(), "toloou-reconciliation-"));
@@ -16,14 +16,7 @@ async function setup(t) {
   const control = await schedulerStore.getControl();
   await schedulerStore.saveControl({ ...control, enabled: true, mode: "automatic",
     updatedAt: "2026-12-26T08:00:00.000Z" }, control.revision);
-  const occurrence = {
-    occurrenceId: "occurrence-A", state: "dispatching", scheduleId: "schedule-A",
-    projectId: "project-A", workflowId: "workflow-A", workflowVersionId: "version-7",
-    scheduledAt: "2026-12-26T08:00:00.000Z", idempotencyKey: "idem-A",
-    input: { task: "build" }, workerId: "worker-A", claimedAt: "2026-12-26T08:00:00.000Z",
-    leaseExpiresAt: "2026-12-26T08:01:00.000Z", dispatchStartedAt: "2026-12-26T08:00:01.000Z", attempt: 1,
-  };
-  // Create a real dispatching occurrence through the public store boundary.
+
   await schedulerStore.createSchedule({
     schemaVersion: 1, scheduleId: "schedule-A", projectId: "project-A",
     workflowId: "workflow-A", workflowVersionId: "version-7", kind: "interval",
@@ -41,7 +34,9 @@ async function setup(t) {
     occurrenceId: dispatching.occurrenceId, workerId: "worker-A",
     settledAt: "2026-12-26T08:00:02.000Z", outcome: "reconciliation_required",
   });
-  return { schedulerStore, executionStore, occurrence: { ...occurrence, occurrenceId: claimed.occurrenceId } };
+  // Use the persisted occurrence: its idempotency key is derived by the scheduler.
+  const [occurrence] = await schedulerStore.listReconciliationRequired();
+  return { schedulerStore, executionStore, occurrence };
 }
 
 test("finds a terminal execution by scoped idempotency key when the occurrence reference was not saved", async (t) => {

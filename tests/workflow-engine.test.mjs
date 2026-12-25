@@ -87,3 +87,47 @@ test("passes multiple parent outputs as a keyed object", async () => {
     ]) });
   assert.equal(result.output, "LR");
 });
+
+
+test("routes only the true condition branch and marks the other branch skipped", async () => {
+  const source = makeDefinition({
+    nodes: [
+      { id: "start", kind: "trigger", type: "manual", typeVersion: 1, name: "Start", parameters: {} },
+      { id: "check", kind: "condition", type: "isTrue", typeVersion: 1, name: "Check", parameters: {} },
+      { id: "yes", kind: "action", type: "constant", typeVersion: 1, name: "Yes", parameters: { value: "yes" } },
+      { id: "no", kind: "action", type: "constant", typeVersion: 1, name: "No", parameters: { value: "no" } },
+    ],
+    edges: [
+      { id: "a", sourceNodeId: "start", targetNodeId: "check" },
+      { id: "b", sourceNodeId: "check", targetNodeId: "yes", sourceHandle: "true" },
+      { id: "c", sourceNodeId: "check", targetNodeId: "no", sourceHandle: "false" },
+    ],
+  });
+  const result = await executeWorkflow({ executionId: "branch-1", definition: source, input: true,
+    handlers: new Map([["isTrue", ({ input }) => input === true], ["constant", ({ node }) => node.parameters.value]]) });
+  assert.equal(result.status, "succeeded");
+  assert.equal(result.output, "yes");
+  assert.equal(result.steps.find((step) => step.nodeId === "no")?.status, "skipped");
+});
+
+test("retries a failed node up to its configured attempt limit", async () => {
+  let calls = 0;
+  const source = makeDefinition({ nodes: [
+    { id: "retry", kind: "action", type: "flaky", typeVersion: 1, name: "Flaky", parameters: { maxAttempts: 3 } },
+  ], edges: [], triggers: [] });
+  const result = await executeWorkflow({ executionId: "retry-1", definition: source, input: "ok",
+    handlers: new Map([["flaky", () => { calls += 1; if (calls < 3) throw new Error("temporary"); return "done"; }]]) });
+  assert.equal(result.status, "succeeded");
+  assert.equal(calls, 3);
+  assert.equal(result.steps[0].attempt, 3);
+});
+
+test("fails a node that exceeds its configured timeout", async () => {
+  const source = makeDefinition({ nodes: [
+    { id: "slow", kind: "action", type: "slow", typeVersion: 1, name: "Slow", parameters: { timeoutMs: 5 } },
+  ], edges: [], triggers: [] });
+  const result = await executeWorkflow({ executionId: "timeout-1", definition: source, input: null,
+    handlers: new Map([["slow", () => new Promise((resolve) => setTimeout(() => resolve("late"), 30))]]) });
+  assert.equal(result.status, "failed");
+  assert.equal(result.error?.code, "node_execution_failed");
+});

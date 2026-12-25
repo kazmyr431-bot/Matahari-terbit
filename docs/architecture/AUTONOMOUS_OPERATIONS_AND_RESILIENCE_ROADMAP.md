@@ -89,7 +89,7 @@
 | مرحله | خروجی مستقل | وابستگی/معیار پذیرش | وضعیت |
 |---|---|---|---|
 | O0 | قراردادهای health، event/audit، وضعیت عملیاتی و policy decision | schema نسخه‌دار؛ تست transition و عدم امکان دورزدن policy | برنامه‌ریزی‌شده |
-| O1 | تکمیل reconciliation مجاز occurrence در ۵د-۳ | settlement فقط برای نتیجهٔ terminal تطبیق‌یافته؛ audit و concurrency test | بعدی در شاخهٔ scheduler |
+| O1 | تکمیل reconciliation مجاز occurrence در ۵د-۳ | پس از O0؛ settlement فقط برای نتیجهٔ terminal تطبیق‌یافته، audit و concurrency test | برنامه‌ریزی‌شده |
 | O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، restart recovery و عدم replay مبهم | برنامه‌ریزی‌شده |
 | O3 | مدیر عملیات مستقل از session مغز | mission supervisor، durable queue، checkpoint، timeout و بازیابی مأموریت | برنامه‌ریزی‌شده |
 | O4 | مدیر مدل‌ها و مسیریابی/failover | quota/health/latency/cost، privacy policy، circuit breaker و تست قطع provider | برنامه‌ریزی‌شده |

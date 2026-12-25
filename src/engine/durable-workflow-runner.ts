@@ -127,6 +127,23 @@ export async function executeDurableWorkflow(
       input: options.input,
       handlers: options.handlers,
       now,
+      onStepStarted: async (step) => {
+        const checkpointAt = now().toISOString();
+        const nextSteps = execution.steps.filter((item) => item.nodeId !== step.nodeId);
+        nextSteps.push({ nodeId: step.nodeId, status: "running", attempt: step.attempt,
+          ...(step.input !== undefined ? { input: step.input } : {}), startedAt: step.startedAt });
+        execution = await options.store.save({ ...execution, steps: nextSteps, updatedAt: checkpointAt }, execution.revision);
+      },
+      onStepCompleted: async (step) => {
+        const checkpointAt = now().toISOString();
+        const nextSteps = execution.steps.filter((item) => item.nodeId !== step.nodeId);
+        nextSteps.push({ nodeId: step.nodeId, status: step.status, attempt: step.attempt,
+          ...(step.input !== undefined ? { input: step.input } : {}),
+          ...(step.output !== undefined ? { output: step.output } : {}),
+          ...(step.error !== undefined ? { error: step.error } : {}),
+          startedAt: step.startedAt, finishedAt: step.finishedAt });
+        execution = await options.store.save({ ...execution, steps: nextSteps, updatedAt: checkpointAt }, execution.revision);
+      },
     });
   } catch (error) {
     const finishedAt = now().toISOString();

@@ -18,7 +18,7 @@
 
 ## وضعیت فعلی
 
-- زیرگام‌های ۴الف و ۴ب تکمیل و با CI شمارهٔ ۹۱ تأیید شده‌اند: قرارداد storage و adapter پایدار SQLite در `src/storage/` موجودند. موتور workflow هنوز به این ذخیره‌ساز متصل نشده؛ checkpoint، بازیابی اجرای واقعی و cancellation در زیرگام‌های بعدی انجام می‌شوند.
+- زیرگام‌های ۴الف و ۴ب و اتصال اولیهٔ ۴ج-۱ تکمیل شده‌اند. موتور از طریق `executeDurableWorkflow` چرخهٔ عمر را در `ExecutionStore` ثبت می‌کند؛ checkpoint write-through هر گام در ۴ج-۲ در حال توسعه است.
 
 - مستندات نیازمندی و حاکمیت پروژه در ریشهٔ مخزن قرار دارند.
 - تصمیم اولیهٔ فناوری پنل وب در `docs/architecture/FRONTEND_STACK_DECISION.md` ثبت شده است.
@@ -53,3 +53,5 @@ npm run dev
 - CSS از ویژگی‌های منطقی استفاده می‌کند تا چیدمان در RTL و LTR قابل استفاده بماند.
 
 - زیرگام ۴ج-۱: `executeDurableWorkflow` چرخهٔ عمر execution را به `ExecutionStore` متصل می‌کند و نتیجه/گام‌ها را پایدار نگه می‌دارد. درخواست تکراریِ تکمیل‌شده دوباره اجرا نمی‌شود؛ execution نیمه‌تمام برای reconciliation متوقف می‌شود و هنوز resume خودکار ندارد.
+
+- زیرگام ۴ج-۲: شروع و پایان هر node از طریق callback به runner گزارش می‌شود تا snapshot گام‌ها به‌صورت write-through در SQLite ثبت شود. این مرحله به‌تنهایی resume پس از restart را فعال نمی‌کند.

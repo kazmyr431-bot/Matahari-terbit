@@ -458,3 +458,11 @@
 - [x] اجرای نیمه‌تمام queued/running/waiting به‌صورت امن متوقف و برای reconciliation علامت‌گذاری می‌شود؛ اجرای خودکار مجدد انجام نمی‌شود.
 - [ ] checkpoint اتمیک قبل/بعد از هر node و resume از آخرین node تکمیل‌شده هنوز باقی است؛ این تحویل به‌تنهایی بازیابی خودکار اجرای نیمه‌تمام نیست.
 - [ ] تضمین side effect بیرونی، outbox/inbox و reconciliation خودکار هنوز ساخته نشده‌اند.
+
+
+## وضعیت اجرایی زیرگام ۴ج-۲ — checkpoint write-through
+- [x] ثبت پایدار وضعیت running هر node پیش از اجرای handler.
+- [x] ثبت پایدار نتیجهٔ succeeded/failed/skipped هر node بلافاصله پس از پایان آن.
+- [x] استفاده از revision کنترل‌شده برای جلوگیری از overwrite هم‌زمان checkpointها.
+- [ ] بازسازی state و resume از آخرین node تکمیل‌شده پس از restart هنوز pending است.
+- [ ] node نیمه‌تمام و side effect مبهم همچنان به reconciliation نیاز دارد.

@@ -38,6 +38,8 @@ export interface ExecuteWorkflowOptions {
   input: JsonValue;
   handlers?: ReadonlyMap<string, NodeHandler>;
   now?: () => Date;
+  onStepStarted?: (step: Omit<EngineStepResult, "finishedAt" | "output" | "error">) => void | Promise<void>;
+  onStepCompleted?: (step: EngineStepResult) => void | Promise<void>;
 }
 function topologicalOrder(definition: WorkflowDefinition): WorkflowNode[] {
   const nodes = new Map(definition.nodes.map((node) => [node.id, node]));
@@ -114,7 +116,9 @@ export async function executeWorkflow(options: ExecuteWorkflowOptions): Promise<
     if (inactiveParents.length > 0) {
       skipped.add(node.id);
       const at = now().toISOString();
-      steps.push({ nodeId: node.id, status: "skipped", attempt: 0, startedAt: at, finishedAt: at });
+      const skippedStep = { nodeId: node.id, status: "skipped" as const, attempt: 0, startedAt: at, finishedAt: at };
+      steps.push(skippedStep);
+      await options.onStepCompleted?.(skippedStep);
       continue;
     }
     const parentIds = parents;
@@ -140,6 +144,7 @@ export async function executeWorkflow(options: ExecuteWorkflowOptions): Promise<
     const stepStartedAt = now().toISOString();
     const maxAttempts = positiveInteger(node.parameters.maxAttempts, 1, 10);
     const timeoutMs = positiveInteger(node.parameters.timeoutMs, 0, 300000);
+    await options.onStepStarted?.({ nodeId: node.id, status: "running", attempt: 1, input: nodeInput, startedAt: stepStartedAt });
     let attempt = 0;
     let output: JsonValue | undefined;
     let failure: { code: string; message: string } | undefined;
@@ -165,11 +170,14 @@ export async function executeWorkflow(options: ExecuteWorkflowOptions): Promise<
       const result = { nodeId: node.id, status: "failed" as const, attempt, input: nodeInput,
         error: failure, startedAt: stepStartedAt, finishedAt: now().toISOString() };
       steps.push(result);
+      await options.onStepCompleted?.(result);
       for (const later of ordered) {
         if (later.id !== node.id && !steps.some((step) => step.nodeId === later.id)) {
           skipped.add(later.id);
           const at = now().toISOString();
-          steps.push({ nodeId: later.id, status: "skipped", attempt: 0, startedAt: at, finishedAt: at });
+          const skippedStep = { nodeId: later.id, status: "skipped" as const, attempt: 0, startedAt: at, finishedAt: at };
+          steps.push(skippedStep);
+          await options.onStepCompleted?.(skippedStep);
         }
       }
       return { executionId, workflowId: definition.workflowId, workflowVersionId: definition.id,
@@ -180,15 +188,19 @@ export async function executeWorkflow(options: ExecuteWorkflowOptions): Promise<
     if (node.kind === "condition") {
       if (typeof output !== "boolean") {
         const error = { code: "invalid_condition_output", message: "Condition node handler must return a boolean." };
-        steps.push({ nodeId: node.id, status: "failed", attempt, input: nodeInput, error,
-          startedAt: stepStartedAt, finishedAt: now().toISOString() });
+        const failedStep = { nodeId: node.id, status: "failed" as const, attempt, input: nodeInput, error,
+          startedAt: stepStartedAt, finishedAt: now().toISOString() };
+        steps.push(failedStep);
+        await options.onStepCompleted?.(failedStep);
         return { executionId, workflowId: definition.workflowId, workflowVersionId: definition.id,
           status: "failed", error, steps, startedAt, finishedAt: now().toISOString() };
       }
       branchChoices.set(node.id, output);
     }
-    steps.push({ nodeId: node.id, status: "succeeded", attempt, input: nodeInput, output: output!,
-      startedAt: stepStartedAt, finishedAt: now().toISOString() });
+    const completedStep = { nodeId: node.id, status: "succeeded" as const, attempt, input: nodeInput, output: output!,
+      startedAt: stepStartedAt, finishedAt: now().toISOString() };
+    steps.push(completedStep);
+    await options.onStepCompleted?.(completedStep);
   }
   return { executionId, workflowId: definition.workflowId, workflowVersionId: definition.id,
     status: "succeeded", output: lastOutput ?? input, steps, startedAt, finishedAt: now().toISOString() };

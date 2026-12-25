@@ -65,3 +65,11 @@
 
 ### محدودیت صریح این زیرگام
 این اولین اتصال durable lifecycle است، نه checkpoint/resume کامل. موتور فعلی هنوز همهٔ nodeها را در یک اجرای in-process اجرا می‌کند و نتیجهٔ stepها را پس از پایان اجرای موتور ذخیره می‌کند؛ بنابراین crash وسط workflow ممکن است وضعیت running باقی بگذارد. checkpoint write-through قبل/بعد هر node، بازسازی branch state و resume از آخرین step پایدار، کار زیرگام بعدی ۴ج است. exactly-once برای side effectهای خارجی ادعا نمی‌شود.
+
+
+## Checkpoint write-through هر گام — زیرگام ۴ج-۲
+
+- موتور callbackهای `onStepStarted` و `onStepCompleted` را در مرز اجرای هر node منتشر می‌کند.
+- runner پیش از فراخوانی handler وضعیت node را `running` ذخیره می‌کند؛ پس از تکمیل/شکست/skip نیز نتیجهٔ همان node را با optimistic revision در snapshot پایدار می‌نویسد.
+- هر checkpoint فقط پس از موفقیت `ExecutionStore.save` معتبر است؛ اگر ذخیره‌سازی شکست بخورد، اجرای موتور متوقف می‌شود.
+- این مرحله هنوز replay/resume خودکار را انجام نمی‌دهد. پس از restart، nodeهای دارای وضعیت running یا وضعیت مبهم نیازمند reconciliation هستند؛ side effect خارجی exactly-once نیست.

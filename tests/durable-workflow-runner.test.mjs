@@ -42,7 +42,9 @@ test("persists workflow lifecycle and final step results in SQLite", async (t) =
   assert.equal(run.execution.status, "succeeded");
   assert.equal(run.execution.output, "hello-done");
   assert.equal(run.execution.steps[1].status, "succeeded");
-  assert.equal(run.execution.revision, 3);
+  assert.equal(run.execution.steps.length, 2);
+  assert.equal(run.execution.steps[0].status, "succeeded");
+  assert.equal(run.execution.revision, 7);
   store.close();
 
   const reopened = new SqliteExecutionStore(path);

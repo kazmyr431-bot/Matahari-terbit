@@ -126,3 +126,11 @@ README مخزن n8n مجوز Sustainable Use License و Enterprise License را 
 - تحویل کد: commit `ede6f5cfcf4a3c5d0a672f6978554fcc949213eb`.
 - CI Push موفق: https://github.com/kazmyr431-bot/Matahari-terbit/actions/runs/51844612133
 - CI Pull Request موفق: https://github.com/kazmyr431-bot/Matahari-terbit/actions/runs/51844618681
+
+
+#### زیرگام ۵ب — planner و claim اتمیک occurrence
+- planner قطعی interval بر پایهٔ cursor ذخیره‌شده و زمان UTC ورودی؛ هر tick برای هر schedule حداکثر یک occurrence تولید می‌کند تا catch-up به‌صورت تدریجی انجام شود.
+- درج occurrence و پیشبرد nextRunAt در تراکنش فوری SQLite؛ شناسه و idempotency key پایدار و lease برای claim.
+- فقط وقتی کنترل سراسری enabled و automatic و خود schedule فعال باشد claim انجام می‌شود؛ lease منقضی‌شده با همان هویت occurrence قابل واگذاری مجدد است.
+- این زیرگام dispatch، settlement، daemon، heartbeat یا wake-up مغز را اجرا نمی‌کند؛ آن‌ها بعد از مرز reconciliation در ۵ج خواهند آمد.
+- وضعیت CI: در انتظار اجرای workflowهای branch و PR برای commit تحویل.

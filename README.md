@@ -60,3 +60,5 @@ npm run dev
 - زیرگام ۴د-۱: AbortSignal به handler منتقل می‌شود و لغو cooperative به وضعیت terminal cancelled می‌رسد؛ توقف اجباری side effect تضمین نمی‌شود.
 
 - زیرگام ۵الف: قرارداد و ذخیره‌ساز SQLite برای تنظیمات scheduler و scheduleهای interval تکمیل و با CI سبز تأیید شده است؛ پیش‌فرض scheduler خاموش و دستی است. dispatch، daemon، heartbeat و بیدارباش هنوز پیاده‌سازی نشده‌اند.
+
+- زیرگام ۵ب: planner قطعی برای interval و claim اتمیک occurrence با SQLite، کنترل automatic/enabled و lease قابل‌بازیابی پیاده‌سازی شده است؛ تا تأیید CI این تحویل نهایی محسوب نمی‌شود. هنوز هیچ workflowای dispatch یا اجرا نمی‌شود.

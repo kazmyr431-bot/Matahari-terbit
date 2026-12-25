@@ -2,16 +2,20 @@ import Database from "better-sqlite3";
 import {
   SchedulerStoreConflictError,
   SchedulerStoreCorruptionError,
+  type ClaimDueOccurrencesOptions,
   type ScheduledWorkflow,
   type SchedulerControlState,
+  type SchedulerOccurrence,
   type SchedulerStore,
 } from "../scheduler/scheduler-store.ts";
+import { planIntervalOccurrence } from "../scheduler/interval-planner.ts";
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const DEFAULT_CONTROL = { enabled: false, mode: "manual" as const };
 
 type ScheduleRow = { snapshot_json: string };
 type ControlRow = { state_json: string; revision: number; updated_at: string };
+type OccurrenceRow = { snapshot_json: string };
 
 function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
@@ -107,6 +111,24 @@ function deserializeControl(row: ControlRow): SchedulerControlState {
   }
 }
 
+function deserializeOccurrence(row: OccurrenceRow): SchedulerOccurrence {
+  try {
+    const value: unknown = JSON.parse(row.snapshot_json);
+    if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError("Invalid occurrence.");
+    const item = value as SchedulerOccurrence;
+    if (typeof item.occurrenceId !== "string" || typeof item.scheduleId !== "string"
+      || typeof item.projectId !== "string" || typeof item.workflowId !== "string"
+      || typeof item.workflowVersionId !== "string" || !isIsoDate(item.scheduledAt)
+      || typeof item.idempotencyKey !== "string" || typeof item.workerId !== "string"
+      || !isIsoDate(item.claimedAt) || !isIsoDate(item.leaseExpiresAt)
+      || !Number.isInteger(item.attempt) || item.attempt < 1
+      || JSON.stringify(item.input) === undefined) throw new TypeError("Invalid occurrence snapshot.");
+    return cloneJson(item);
+  } catch (error) {
+    throw new SchedulerStoreCorruptionError("A stored scheduler occurrence is unreadable or invalid.", { cause: error });
+  }
+}
+
 function isConstraint(error: unknown): boolean {
   return typeof error === "object" && error !== null
     && "code" in error && typeof error.code === "string"
@@ -145,34 +167,51 @@ export class SqliteSchedulerStore implements SchedulerStore {
   }
 
   private migrate(): void {
-    const current = Number(this.db.pragma("user_version", { simple: true }) as number | bigint);
+    let current = Number(this.db.pragma("user_version", { simple: true }) as number | bigint);
     if (current > SCHEMA_VERSION) {
       throw new Error(`Database schema version ${current} is newer than supported version ${SCHEMA_VERSION}.`);
     }
-    if (current === SCHEMA_VERSION) return;
-    const migrateV1 = this.db.transaction(() => {
-      this.db.exec(`
-        CREATE TABLE scheduled_workflows (
-          schedule_id TEXT PRIMARY KEY,
-          enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
-          next_run_at TEXT NOT NULL,
-          snapshot_json TEXT NOT NULL,
-          revision INTEGER NOT NULL CHECK (revision >= 1),
-          created_at TEXT NOT NULL,
-          updated_at TEXT NOT NULL
-        ) STRICT;
-        CREATE INDEX scheduled_workflows_due
-          ON scheduled_workflows (enabled, next_run_at, schedule_id);
-        CREATE TABLE scheduler_control (
-          singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
-          state_json TEXT NOT NULL,
-          revision INTEGER NOT NULL CHECK (revision >= 1),
-          updated_at TEXT NOT NULL
-        ) STRICT;
-      `);
-      this.db.pragma(`user_version = ${SCHEMA_VERSION}`);
-    });
-    migrateV1.exclusive();
+    if (current === 0) {
+      const migrateV1 = this.db.transaction(() => {
+        this.db.exec(`
+          CREATE TABLE scheduled_workflows (
+            schedule_id TEXT PRIMARY KEY,
+            enabled INTEGER NOT NULL CHECK (enabled IN (0, 1)),
+            next_run_at TEXT NOT NULL,
+            snapshot_json TEXT NOT NULL,
+            revision INTEGER NOT NULL CHECK (revision >= 1),
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+          ) STRICT;
+          CREATE INDEX scheduled_workflows_due
+            ON scheduled_workflows (enabled, next_run_at, schedule_id);
+          CREATE TABLE scheduler_control (
+            singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
+            state_json TEXT NOT NULL,
+            revision INTEGER NOT NULL CHECK (revision >= 1),
+            updated_at TEXT NOT NULL
+          ) STRICT;
+        `);
+        this.db.pragma("user_version = 1");
+      });
+      migrateV1.exclusive();
+      current = 1;
+    }
+    if (current === 1) {
+      const migrateV2 = this.db.transaction(() => {
+        this.db.exec(`
+          CREATE TABLE scheduler_occurrences (
+            occurrence_id TEXT PRIMARY KEY,
+            lease_expires_at TEXT NOT NULL,
+            snapshot_json TEXT NOT NULL
+          ) STRICT;
+          CREATE INDEX scheduler_occurrences_expired
+            ON scheduler_occurrences (lease_expires_at, occurrence_id);
+        `);
+        this.db.pragma("user_version = 2");
+      });
+      migrateV2.exclusive();
+    }
   }
 
   private assertOpen(): void {
@@ -279,6 +318,100 @@ export class SqliteSchedulerStore implements SchedulerStore {
       throw new SchedulerStoreConflictError("Scheduler control revision changed.");
     }
     return cloneJson(next);
+  }
+
+  async claimDueOccurrences(options: ClaimDueOccurrencesOptions): Promise<SchedulerOccurrence[]> {
+    this.assertOpen();
+    if (!options || !isIsoDate(options.now)) throw new TypeError("now must be a canonical ISO-8601 UTC timestamp.");
+    if (typeof options.workerId !== "string" || !options.workerId.trim()) throw new TypeError("workerId is required.");
+    const limit = options.limit ?? 100;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 1_000) throw new RangeError("limit must be between 1 and 1000.");
+    if (!Number.isInteger(options.leaseMs) || options.leaseMs < 1_000 || options.leaseMs > 86_400_000) {
+      throw new RangeError("leaseMs must be between 1000 and 86400000.");
+    }
+    const nowMs = Date.parse(options.now);
+    const leaseExpiresAt = new Date(nowMs + options.leaseMs).toISOString();
+    const workerId = options.workerId.trim();
+
+    const claim = this.db.transaction((): SchedulerOccurrence[] => {
+      const controlRow = this.db.prepare(
+        "SELECT state_json, revision, updated_at FROM scheduler_control WHERE singleton_id = 1",
+      ).get() as ControlRow | undefined;
+      if (!controlRow) throw new SchedulerStoreCorruptionError("Scheduler control row is missing.");
+      const control = deserializeControl(controlRow);
+      if (!control.enabled || control.mode !== "automatic") return [];
+
+      const claimed: SchedulerOccurrence[] = [];
+      const claimedScheduleIds = new Set<string>();
+      const expired = this.db.prepare(`
+        SELECT snapshot_json FROM scheduler_occurrences
+        WHERE lease_expires_at <= ? ORDER BY lease_expires_at, occurrence_id LIMIT ?
+      `).all(options.now, limit) as OccurrenceRow[];
+      const updateClaim = this.db.prepare(`
+        UPDATE scheduler_occurrences SET lease_expires_at = ?, snapshot_json = ?
+        WHERE occurrence_id = ? AND lease_expires_at <= ?
+      `);
+      for (const row of expired) {
+        const previous = deserializeOccurrence(row);
+        const next: SchedulerOccurrence = {
+          ...previous, workerId, claimedAt: options.now, leaseExpiresAt,
+          attempt: previous.attempt + 1,
+        };
+        const result = updateClaim.run(leaseExpiresAt, JSON.stringify(next), next.occurrenceId, options.now);
+        if (Number(result.changes) === 1) {
+          claimed.push(next);
+          claimedScheduleIds.add(next.scheduleId);
+        }
+      }
+
+      const remaining = limit - claimed.length;
+      if (remaining <= 0) return claimed;
+      const dueRows = this.db.prepare(`
+        SELECT snapshot_json FROM scheduled_workflows
+        WHERE enabled = 1 AND next_run_at <= ?
+        ORDER BY next_run_at ASC, schedule_id ASC LIMIT ?
+      `).all(options.now, remaining * 2) as ScheduleRow[];
+      const insertOccurrence = this.db.prepare(`
+        INSERT INTO scheduler_occurrences (occurrence_id, lease_expires_at, snapshot_json)
+        VALUES (?, ?, ?)
+      `);
+      const advanceSchedule = this.db.prepare(`
+        UPDATE scheduled_workflows
+        SET next_run_at = ?, snapshot_json = ?, revision = ?, updated_at = ?
+        WHERE schedule_id = ? AND revision = ?
+      `);
+
+      for (const row of dueRows) {
+        if (claimed.length >= limit) break;
+        const schedule = deserializeSchedule(row);
+        if (claimedScheduleIds.has(schedule.scheduleId)) continue;
+        const planned = planIntervalOccurrence(schedule, options.now);
+        if (!planned) continue;
+        const nextSchedule: ScheduledWorkflow = {
+          ...schedule, nextRunAt: planned.nextRunAt, updatedAt: options.now,
+          revision: schedule.revision + 1,
+        };
+        const occurrence: SchedulerOccurrence = {
+          occurrenceId: planned.occurrenceId, scheduleId: planned.scheduleId,
+          projectId: planned.projectId, workflowId: planned.workflowId,
+          workflowVersionId: planned.workflowVersionId, scheduledAt: planned.scheduledAt,
+          idempotencyKey: planned.idempotencyKey, input: planned.input,
+          workerId, claimedAt: options.now, leaseExpiresAt, attempt: 1,
+        };
+        insertOccurrence.run(occurrence.occurrenceId, leaseExpiresAt, JSON.stringify(occurrence));
+        const updated = advanceSchedule.run(
+          nextSchedule.nextRunAt, serializeSchedule(nextSchedule), nextSchedule.revision,
+          nextSchedule.updatedAt, nextSchedule.scheduleId, schedule.revision,
+        );
+        if (Number(updated.changes) !== 1) {
+          throw new SchedulerStoreConflictError("Schedule changed while claiming its due occurrence.");
+        }
+        claimed.push(occurrence);
+        claimedScheduleIds.add(schedule.scheduleId);
+      }
+      return claimed;
+    });
+    return cloneJson(claim.immediate());
   }
 
   close(): void {

@@ -398,7 +398,7 @@
 - لغو اجباری handler یا side effect خارجی؛ قرارداد فعلی cooperative است و handler غیرهمکار ممکن است ادامه دهد.
 - idempotency در مرز side effectهای موتور و سیاست retry امن؛ adapter SQLite کلید یکتای scoped را برای ایجاد execution تضمین می‌کند، اما به‌تنهایی اجرای بیرونی را exactly-once نمی‌کند.
 - backoff، مسیر خطای قابل‌تنظیم، loop محدود، merge پیشرفته و wait/resume.
-- daemon زمان‌بند، tick/dispatch پایدار، ربات بیدارباش مغز، heartbeat و watchdog هنوز ساخته نشده‌اند؛ زیرساخت ذخیرهٔ تنظیمات و schedule در زیرگام ۵الف تکمیل شده است.
+- daemon زمان‌بند، dispatch واقعی، ربات بیدارباش مغز، heartbeat و watchdog هنوز ساخته نشده‌اند؛ ذخیره‌سازی تنظیمات در ۵الف و planner/claim اتمیک occurrence در ۵ب پیاده‌سازی شده‌اند، مشروط به تأیید CI.
 - صف پایدار، worker pool، lease و بازیابی job.
 - triggerهای زمان‌بندی‌شده و واقعی، webhook، event و polling.
 - policy enforcement اجرایی، approval gate، API مدیریت workflow توسط مغز و audit عملیاتی.
@@ -490,3 +490,11 @@
 - [x] optimistic revision برای تغییر schedule و کنترل سراسری؛ جلوگیری از overwrite چند اتصال.
 - [x] آزمون restart، CRUD، فیلتر scheduleهای فعال، revision conflict و اعتبارسنجی interval/timezone.
 - [ ] daemon، محاسبهٔ occurrence، claim اتمیک، dispatch، heartbeat و wake-up در زیرگام‌های بعدی ساخته می‌شوند.
+
+
+## وضعیت اجرایی زیرگام ۵ب — planner و claim اتمیک occurrence
+- [x] planner خالص و deterministic برای interval با زمان UTC ورودی و بدون خواندن ساعت سیستم.
+- [x] claim اتمیک occurrence و پیشبرد cursor schedule در یک تراکنش SQLite؛ شناسه و idempotency key پایدار.
+- [x] کنترل global enabled + automatic و enabled بودن schedule پیش‌شرط claim است.
+- [x] lease محدود و واگذاری مجدد claim منقضی‌شده با همان occurrence/idempotency key و افزایش attempt.
+- [ ] dispatch، settlement/reconciliation، daemon، heartbeat و wake-up مغز هنوز در مراحل بعدی هستند.

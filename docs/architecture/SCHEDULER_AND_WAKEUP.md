@@ -1,36 +1,38 @@
-# Durable Scheduler Configuration and Owner Control
+# Durable Scheduler, Occurrences and Wake-up
 
 ## Status
-Substep 5A completed and CI-verified on commit `ede6f5cfcf4a3c5d0a672f6978554fcc949213eb`.
+- Substep 5A (durable schedule/control configuration): completed and CI-verified.
+- Substep 5B (deterministic interval planning and atomic due-occurrence claims): implementation added; CI verification pending until the branch checks finish.
 
-- Push CI: https://github.com/kazmyr431-bot/Matahari-terbit/actions/runs/51844612133
-- Pull Request CI: https://github.com/kazmyr431-bot/Matahari-terbit/actions/runs/51844618681
+## 5A — Durable configuration
+- `ScheduledWorkflow` pins project, workflow, immutable workflow version, JSON input, interval and next UTC due instant.
+- Interval cadence is elapsed milliseconds. `timezone` is metadata only; no calendar wall-clock recurrence is calculated.
+- Global control stores enabled + manual/automatic mode. A fresh database defaults to disabled/manual.
+- SQLite uses WAL, synchronous FULL, versioned migrations and optimistic revisions.
 
-## Scope
-This delivery creates the durable configuration boundary for the independent scheduler. It is intentionally not a running scheduler daemon.
+## 5B — Deterministic planning and atomic claims
+- `planIntervalOccurrence` is a pure function: it uses the stored `nextRunAt` cursor and supplied UTC `now`; it reads no system clock.
+- One scheduler tick claims at most one occurrence per schedule. A late schedule advances by exactly one interval from its previous scheduled instant, so missed intervals are caught up gradually rather than emitted as a burst.
+- The occurrence pins project/workflow/version/input and derives a stable occurrence ID and idempotency key from the scheduled instant.
+- Claiming and advancing the schedule cursor happen in one SQLite `BEGIN IMMEDIATE` transaction. The unique occurrence ID prevents duplicate claims across connections.
+- Claims have bounded leases. An expired lease can be reclaimed by another worker with the same occurrence/idempotency key and an incremented attempt counter.
+- No claim is created or reclaimed unless global control is enabled and mode is automatic. Schedule enabled status is also required.
+- Existing 5A databases migrate from schema v1 to v2 without recreating schedule/control tables.
 
-- `ScheduledWorkflow` pins a project, workflow and immutable workflow version, input, interval, next due instant, enabled flag and revision.
-- Interval cadence is represented as elapsed milliseconds; `nextRunAt` is stored as an ISO-8601 UTC instant. The timezone field is retained as schedule metadata for calendar-based schedule types that may be added later; this interval implementation does not calculate wall-clock calendar recurrences.
-- `SchedulerControlState` exposes the owner's global enabled switch and manual/automatic mode.
-- A fresh database defaults to `enabled=false` and `mode=manual`. Saving a schedule never starts it.
-- SQLite uses a versioned schema, WAL, synchronous FULL, bounded busy timeout and compare-and-swap revisions.
-- Schedule definitions and control state are stored separately from workflow execution snapshots.
+## Boundaries and safety
+- Claiming is not dispatch: no workflow is executed and no brain is woken by this substep.
+- The current claim record is leased and reassignable after expiry; a later dispatcher must settle/reconcile outcomes before treating external work as complete.
+- Stable idempotency keys help prevent duplicate effects but cannot guarantee exactly-once behavior in external systems.
+- No long-running timer daemon, heartbeat, watchdog, worker pool, manual trigger API or calendar recurrence is included.
+- The brain is intended to direct ordinary operations through scoped tools and policy; the owner retains final authority over policy, budgets, permissions, approvals and emergency stop.
 
-## Store contract
-`src/scheduler/scheduler-store.ts` defines CRUD, list and revision-checked updates. `src/storage/sqlite-scheduler-store.ts` implements the file-backed Node.js adapter.
-
-## Safety boundaries
-- The store does not run timers, wake a brain, execute a workflow or call external services.
-- A future dispatcher must atomically claim each due occurrence and derive a stable idempotency key before creating an execution.
-- An occurrence must not be dispatched when global scheduler control is disabled, the mode is manual, or the schedule is disabled.
-- A process restart preserves configuration, but does not itself guarantee dispatch or recovery.
-- External side effects are not exactly-once; ambiguous outcomes require reconciliation.
-
-## Acceptance for 5A
-- Persist schedules and global owner control across close/reopen.
-- Reject invalid interval/timezone data.
-- Detect stale writes across independent SQLite connections.
-- Keep the initial scheduler disabled and manual.
+## Acceptance
+- Pure deterministic due-time planning.
+- Global disabled/manual controls block claims.
+- Atomic schedule cursor advancement + unique occurrence insert.
+- Independent connections cannot claim the same occurrence twice.
+- Lease expiry reclaims the same occurrence identity and idempotency key.
+- Workflow version and input are pinned in the occurrence snapshot.
 
 ## Next
-Substep 5B will add a deterministic scheduler tick/occurrence planner and atomic due-occurrence claiming. A long-running daemon, heartbeat, watchdog and brain wake-up remain later deliveries.
+Substep 5C should add a durable dispatcher boundary and occurrence settlement/reconciliation before a long-running scheduler daemon or brain wake-up is introduced.

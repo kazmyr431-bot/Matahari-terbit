@@ -27,6 +27,28 @@ export interface SchedulerControlState {
   revision: number;
 }
 
+export interface SchedulerOccurrence {
+  occurrenceId: string;
+  scheduleId: string;
+  projectId: string;
+  workflowId: string;
+  workflowVersionId: string;
+  scheduledAt: string;
+  idempotencyKey: string;
+  input: JsonValue;
+  workerId: string;
+  claimedAt: string;
+  leaseExpiresAt: string;
+  attempt: number;
+}
+
+export interface ClaimDueOccurrencesOptions {
+  now: string;
+  workerId: string;
+  limit?: number;
+  leaseMs: number;
+}
+
 export class SchedulerStoreConflictError extends Error {
   constructor(message: string) {
     super(message);
@@ -41,7 +63,7 @@ export class SchedulerStoreCorruptionError extends Error {
   }
 }
 
-/** Durable configuration boundary; it does not dispatch or execute workflows. */
+/** Durable scheduler boundary; claiming never dispatches or executes a workflow. */
 export interface SchedulerStore {
   createSchedule(schedule: ScheduledWorkflow): Promise<ScheduledWorkflow>;
   getSchedule(scheduleId: string): Promise<ScheduledWorkflow | undefined>;
@@ -50,4 +72,5 @@ export interface SchedulerStore {
   deleteSchedule(scheduleId: string, expectedRevision: number): Promise<void>;
   getControl(): Promise<SchedulerControlState>;
   saveControl(state: SchedulerControlState, expectedRevision: number): Promise<SchedulerControlState>;
+  claimDueOccurrences(options: ClaimDueOccurrencesOptions): Promise<SchedulerOccurrence[]>;
 }

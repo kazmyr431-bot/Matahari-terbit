@@ -25,6 +25,8 @@ jobs:
           node-version: "22"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Domain contract tests
+        run: npm run test:domain
       - name: TypeScript typecheck
         run: npm run typecheck
       - name: Build web app

@@ -5,7 +5,7 @@ export type StoredExecutionStatus =
 
 export interface StoredExecutionStep {
   nodeId: string;
-  status: "pending" | "running" | "waiting" | "succeeded" | "failed" | "skipped";
+  status: "pending" | "running" | "waiting" | "succeeded" | "failed" | "cancelled" | "skipped";
   attempt: number;
   input?: JsonValue;
   output?: JsonValue;

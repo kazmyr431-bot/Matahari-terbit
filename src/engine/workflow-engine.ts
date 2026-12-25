@@ -1,13 +1,11 @@
 import type { JsonValue, WorkflowDefinition, WorkflowNode, ExecutionStepStatus } from "../domain/workflow.ts";
 
-export type EngineExecutionStatus = "succeeded" | "failed" | "cancelled";
+export type EngineExecutionStatus = "succeeded" | "failed";
 export interface NodeExecutionContext {
   executionId: string;
   node: WorkflowNode;
   input: JsonValue;
   inputsByNode: Readonly<Record<string, JsonValue>>;
-  /** Cooperative cancellation signal; handlers must stop their own side effects when aborted. */
-  signal?: AbortSignal;
 }
 export type NodeHandler = (context: NodeExecutionContext) => JsonValue | Promise<JsonValue>;
 export interface EngineStepResult {
@@ -42,7 +40,6 @@ export interface ExecuteWorkflowOptions {
   now?: () => Date;
   /** Previously persisted successful/skipped steps to restore after a process restart. */
   resumeFrom?: readonly EngineStepResult[];
-  signal?: AbortSignal;
   onStepStarted?: (step: Omit<EngineStepResult, "finishedAt" | "output" | "error">) => void | Promise<void>;
   onStepCompleted?: (step: EngineStepResult) => void | Promise<void>;
 }
@@ -186,49 +183,22 @@ export async function executeWorkflow(options: ExecuteWorkflowOptions): Promise<
     let attempt = 0;
     let output: JsonValue | undefined;
     let failure: { code: string; message: string } | undefined;
-    let cancelled = false;
-    while (attempt < maxAttempts && !options.signal?.aborted) {
+    while (attempt < maxAttempts) {
       attempt += 1;
       try {
         if (node.kind === "trigger") output = nodeInput;
         else {
           const handler = handlers.get(node.type);
           if (!handler) throw new Error('No executor registered for node type "' + node.type + '".');
-          const pending = Promise.resolve(handler({ executionId, node, input: nodeInput, inputsByNode, signal: options.signal }));
+          const pending = Promise.resolve(handler({ executionId, node, input: nodeInput, inputsByNode }));
           output = await withTimeout(pending, timeoutMs);
         }
         failure = undefined;
         break;
       } catch (error) {
-        if (options.signal?.aborted || (error instanceof Error && error.name === "AbortError")) {
-          cancelled = true;
-          failure = { code: "workflow_cancelled", message: "Workflow execution was cancelled." };
-          break;
-        }
         failure = asError(error);
         if (attempt < maxAttempts) await Promise.resolve();
       }
-    }
-    if (options.signal?.aborted) {
-      cancelled = true;
-      failure = { code: "workflow_cancelled", message: "Workflow execution was cancelled." };
-    }
-    if (cancelled) {
-      const result = { nodeId: node.id, status: "cancelled" as const, attempt, input: nodeInput,
-        error: failure!, startedAt: stepStartedAt, finishedAt: now().toISOString() };
-      steps.push(result);
-      await options.onStepCompleted?.(result);
-      for (const later of ordered) {
-        if (later.id !== node.id && !steps.some((step) => step.nodeId === later.id)) {
-          skipped.add(later.id);
-          const at = now().toISOString();
-          const skippedStep = { nodeId: later.id, status: "skipped" as const, attempt: 0, startedAt: at, finishedAt: at };
-          steps.push(skippedStep);
-          await options.onStepCompleted?.(skippedStep);
-        }
-      }
-      return { executionId, workflowId: definition.workflowId, workflowVersionId: definition.id,
-        status: "cancelled", error: failure, steps, startedAt, finishedAt: now().toISOString() };
     }
     if (failure) {
       for (const edge of nodeEdges) skipped.add(edge.targetNodeId);

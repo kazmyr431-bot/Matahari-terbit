@@ -148,6 +148,7 @@ export type ExecutionStepStatus =
   | "waiting"
   | "succeeded"
   | "failed"
+  | "cancelled"
   | "skipped";
 
 export interface ExecutionStep {

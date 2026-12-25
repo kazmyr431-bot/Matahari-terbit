@@ -18,7 +18,7 @@
 
 ## وضعیت فعلی
 
-- زیرگام‌های ۴الف، ۴ب، ۴ج-۱، ۴ج-۲ و ۴ج-۳ تکمیل و با CI تأیید شده‌اند. زیرگام ۴د-۱ لغو cooperative با AbortSignal را پیاده‌سازی کرده و در انتظار CI است.
+- زیرگام‌های ۴الف، ۴ب، ۴ج-۱ و ۴ج-۲ تکمیل و با CI تأیید شده‌اند. زیرگام ۴ج-۳ بازیابی از checkpoint و ادامهٔ امن از گام ثبت‌نشده را پیاده‌سازی می‌کند و تا سبزشدن CI در انتظار تأیید است.
 
 - مستندات نیازمندی و حاکمیت پروژه در ریشهٔ مخزن قرار دارند.
 - تصمیم اولیهٔ فناوری پنل وب در `docs/architecture/FRONTEND_STACK_DECISION.md` ثبت شده است.
@@ -55,6 +55,3 @@ npm run dev
 - زیرگام ۴ج-۱: `executeDurableWorkflow` چرخهٔ عمر execution را به `ExecutionStore` متصل می‌کند و نتیجه/گام‌ها را پایدار نگه می‌دارد. درخواست تکراریِ تکمیل‌شده دوباره اجرا نمی‌شود؛ execution نیمه‌تمام برای reconciliation متوقف می‌شود و هنوز resume خودکار ندارد.
 
 - زیرگام ۴ج-۲: شروع و پایان هر node از طریق callback به runner گزارش می‌شود تا snapshot گام‌ها به‌صورت write-through در SQLite ثبت شود. این مرحله به‌تنهایی resume پس از restart را فعال نمی‌کند.
-
-- زیرگام ۴ج-۳: بازیابی خروجی‌ها و branch state از checkpointهای succeeded/skipped و ادامه از نخستین node ثبت‌نشده؛ checkpoint مبهم همچنان نیازمند reconciliation است.
-- زیرگام ۴د-۱: AbortSignal به handler منتقل می‌شود و لغو cooperative به وضعیت terminal cancelled می‌رسد؛ توقف اجباری side effect تضمین نمی‌شود.

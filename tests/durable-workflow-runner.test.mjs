@@ -219,7 +219,7 @@ test("persists cooperative cancellation as a terminal execution state", async (t
   const controller = new AbortController();
   const runPromise = executeDurableWorkflow({
     store, executionId: "cancelled-run", projectId: "project-1", definition,
-    input: "hello", signal: controller.signal,
+    input: "hello", idempotencyKey: "cancel-request", signal: controller.signal,
     handlers: new Map([["append", ({ signal }) => new Promise((resolve, reject) => {
       signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })), { once: true });
       setTimeout(() => controller.abort(), 0);
@@ -231,9 +231,10 @@ test("persists cooperative cancellation as a terminal execution state", async (t
   assert.equal(run.execution.steps.find((step) => step.nodeId === "work")?.status, "cancelled");
   const repeated = await executeDurableWorkflow({
     store, executionId: "cancelled-run-again", projectId: "project-1", definition,
-    input: "hello", idempotencyKey: undefined,
+    input: "hello", idempotencyKey: "cancel-request",
     handlers: new Map([["append", () => { throw new Error("must not rerun"); }]]),
-  }).catch((error) => error);
-  assert.ok(repeated instanceof Error);
+  });
+  assert.equal(repeated.created, false);
+  assert.equal(repeated.execution.status, "cancelled");
   assert.equal((await store.get("cancelled-run"))?.status, "cancelled");
 });

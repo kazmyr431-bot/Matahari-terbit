@@ -100,7 +100,17 @@ export async function executeWorkflow(options: ExecuteWorkflowOptions): Promise<
   let lastOutput: JsonValue | undefined;
   for (const node of ordered) {
     const parents = incoming.get(node.id)!;
-    const inactiveParents = parents.filter((parentId) => skipped.has(parentId));
+    const inactiveParents = parents.filter((parentId) => {
+      if (skipped.has(parentId)) return true;
+      const parentChoice = branchChoices.get(parentId);
+      if (parentChoice === undefined) return false;
+      const connectingEdge = outgoing.get(parentId)!.find((edge) => edge.targetNodeId === node.id);
+      if (!connectingEdge || connectingEdge.sourceHandle === undefined) return false;
+      const handle = connectingEdge.sourceHandle.toLowerCase();
+      if (handle === "true" || handle === "yes") return !parentChoice;
+      if (handle === "false" || handle === "no") return parentChoice;
+      return false;
+    });
     if (inactiveParents.length > 0) {
       skipped.add(node.id);
       const at = now().toISOString();

@@ -56,6 +56,7 @@ export class ExecutionConflictError extends Error {
 export interface ExecutionStore {
   create(execution: StoredExecution): Promise<CreateExecutionResult>;
   get(executionId: string): Promise<StoredExecution | undefined>;
+  findByIdempotencyKey(projectId: string, workflowId: string, idempotencyKey: string): Promise<StoredExecution | undefined>;
   save(execution: StoredExecution, expectedRevision: number): Promise<StoredExecution>;
   listRecoverable(limit?: number): Promise<StoredExecution[]>;
 }
@@ -97,6 +98,12 @@ export class InMemoryExecutionStore implements ExecutionStore {
   async get(executionId: string): Promise<StoredExecution | undefined> {
     const execution = this.executions.get(executionId);
     return execution ? clone(execution) : undefined;
+  }
+
+  async findByIdempotencyKey(projectId: string, workflowId: string, idempotencyKey: string): Promise<StoredExecution | undefined> {
+    const match = [...this.executions.values()].find((execution) => execution.projectId === projectId
+      && execution.workflowId === workflowId && execution.idempotencyKey === idempotencyKey);
+    return match ? clone(match) : undefined;
   }
 
   async save(execution: StoredExecution, expectedRevision: number): Promise<StoredExecution> {

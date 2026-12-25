@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import Database from "better-sqlite3";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -109,6 +110,22 @@ test("lists only recoverable executions in deterministic update order", async (t
 
   const recoverable = await store.listRecoverable();
   assert.deepEqual(recoverable.map((item) => item.executionId), ["earlier", "later"]);
+});
+
+test("reports a corrupted stored snapshot instead of returning altered data", async (t) => {
+  const path = await temporaryDatabase(t);
+  const store = new SqliteExecutionStore(path);
+  await store.create(record());
+  store.close();
+
+  const database = new Database(path);
+  database.prepare("UPDATE executions SET snapshot_json = ? WHERE execution_id = ?")
+    .run("{broken-json", "exec-1");
+  database.close();
+
+  const reopened = new SqliteExecutionStore(path);
+  t.after(() => reopened.close());
+  await assert.rejects(reopened.get("exec-1"), ExecutionStoreCorruptionError);
 });
 
 test("does not silently reset an unreadable database file", async (t) => {

@@ -275,9 +275,15 @@ export function evaluateOperationalPolicy(request: PolicyActionRequest): PolicyD
       && !(request.action === "wake_guards" && request.actor.kind === "wake_controller")) {
       return decision(false, "scheduled_rest");
     }
+    if (request.destinationTier !== undefined
+      && !["local_only", "sanitized_advisory", "online_eligible"].includes(request.destinationTier)) {
+      return decision(false, "invalid_request");
+    }
+    // Local-only information must never cross a process/device boundary.
     if (request.privacyTier === "local_only"
-      && request.destinationTier !== undefined
-      && request.destinationTier !== "local_only") {
+      && (request.destinationTier !== undefined
+        ? request.destinationTier !== "local_only"
+        : ["external_message", "public_publish", "data_export"].includes(request.action))) {
       return decision(false, "privacy_boundary");
     }
     if (request.destinationTier === "online_eligible"

@@ -401,7 +401,7 @@ export class SqliteSchedulerStore implements SchedulerStore {
       const claimed: SchedulerOccurrence[] = [];
       const claimedScheduleIds = new Set<string>();
       const expired = this.db.prepare(`
-        SELECT snapshot_json, state FROM scheduler_occurrences
+        SELECT snapshot_json, state, execution_id FROM scheduler_occurrences
         WHERE state = 'claimed' AND lease_expires_at <= ?
         ORDER BY lease_expires_at, occurrence_id LIMIT ?
       `).all(options.now, limit) as OccurrenceRow[];
@@ -498,7 +498,7 @@ export class SqliteSchedulerStore implements SchedulerStore {
         throw new SchedulerStoreConflictError("Automatic scheduler control is disabled.");
       }
       const row = this.db.prepare(
-        "SELECT snapshot_json, state FROM scheduler_occurrences WHERE occurrence_id = ?",
+        "SELECT snapshot_json, state, execution_id FROM scheduler_occurrences WHERE occurrence_id = ?",
       ).get(options.occurrenceId) as OccurrenceRow | undefined;
       if (!row) throw new SchedulerStoreConflictError("Occurrence does not exist.");
       const previous = deserializeOccurrence(row);
@@ -568,7 +568,7 @@ export class SqliteSchedulerStore implements SchedulerStore {
     const workerId = options.workerId.trim();
     const settle = this.db.transaction((): SchedulerOccurrence => {
       const row = this.db.prepare(
-        "SELECT snapshot_json, state FROM scheduler_occurrences WHERE occurrence_id = ?",
+        "SELECT snapshot_json, state, execution_id FROM scheduler_occurrences WHERE occurrence_id = ?",
       ).get(options.occurrenceId) as OccurrenceRow | undefined;
       if (!row) throw new SchedulerStoreConflictError("Occurrence does not exist.");
       const previous = deserializeOccurrence(row);
@@ -599,7 +599,7 @@ export class SqliteSchedulerStore implements SchedulerStore {
       throw new RangeError("limit must be between 1 and 10000.");
     }
     const rows = this.db.prepare(`
-      SELECT snapshot_json, state FROM scheduler_occurrences
+      SELECT snapshot_json, state, execution_id FROM scheduler_occurrences
       WHERE state = 'reconciliation_required'
       ORDER BY occurrence_id ASC LIMIT ?
     `).all(limit) as OccurrenceRow[];

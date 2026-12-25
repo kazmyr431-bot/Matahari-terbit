@@ -112,9 +112,10 @@ test("keeps an ambiguous running checkpoint when persistence fails after a handl
     listRecoverable: (...args) => durableStore.listRecoverable(...args),
     save: async (...args) => {
       saves += 1;
-      // Save 1 marks the execution running, save 2 marks the first node
-      // running, and save 3 is the completion checkpoint after the handler.
-      if (saves === 3) throw new Error("simulated disk write failure");
+      // Save 1 marks the execution running, saves 2-3 checkpoint the trigger,
+      // save 4 marks the action node running, and save 5 checkpoints its result.
+      // Fail only after the action handler has produced its side effect.
+      if (saves === 5) throw new Error("simulated disk write failure");
       return durableStore.save(...args);
     },
   };

@@ -76,3 +76,10 @@
 - رکورد running بدون هیچ node checkpoint قابل ادامه است، زیرا runner پیش از فراخوانی هر handler، checkpoint آن node را پایدار می‌کند.
 - node دارای checkpoint running/failed/waiting یا snapshot ناسازگار خودکار replay نمی‌شود و به reconciliation نیاز دارد.
 - این resume به‌تنهایی side effect خارجی exactly-once نمی‌کند؛ outbox/inbox، reconciliation عملیاتی و هماهنگی چند worker هنوز لازم‌اند.
+
+
+## لغو cooperative handler — زیرگام ۴د-۱
+- ExecuteWorkflowOptions.signal به context هر handler منتقل می‌شود؛ handler باید signal را بررسی کند و در زمان لغو عملیات خود را متوقف/پاک‌سازی کند.
+- اگر handler با AbortError رد شود یا signal هنگام اجرا abort شود، node با وضعیت cancelled checkpoint می‌شود و execution به وضعیت terminal cancelled می‌رسد؛ nodeهای بعدی اجرا نمی‌شوند.
+- این قرارداد لغو اجباری Promise یا side effect خارجی را فراهم نمی‌کند. handler غیرهمکار ممکن است ادامه دهد؛ timeout نیز side effect را متوقف نمی‌کند. در این موارد reconciliation لازم است.
+- durable runner وضعیت cancelled را در SQLite نگه می‌دارد و درخواست تکراری را دوباره اجرا نمی‌کند.

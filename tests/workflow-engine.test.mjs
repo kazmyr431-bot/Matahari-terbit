@@ -131,3 +131,23 @@ test("fails a node that exceeds its configured timeout", async () => {
   assert.equal(result.status, "failed");
   assert.equal(result.error?.code, "node_execution_failed");
 });
+
+
+test("passes an AbortSignal to handlers and records cooperative cancellation", async () => {
+  const controller = new AbortController();
+  const source = makeDefinition({ nodes: [
+    { id: "work", kind: "action", type: "waitForAbort", typeVersion: 1, name: "Wait", parameters: {} },
+  ], edges: [], triggers: [] });
+  const resultPromise = executeWorkflow({
+    executionId: "cancel-1", definition: source, input: null, signal: controller.signal,
+    handlers: new Map([["waitForAbort", ({ signal }) => new Promise((resolve, reject) => {
+      assert.equal(signal, controller.signal);
+      signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })), { once: true });
+    })]]),
+  });
+  controller.abort();
+  const result = await resultPromise;
+  assert.equal(result.status, "cancelled");
+  assert.equal(result.steps[0].status, "cancelled");
+  assert.equal(result.error?.code, "workflow_cancelled");
+});

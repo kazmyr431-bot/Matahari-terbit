@@ -210,3 +210,30 @@ test("keeps an ambiguous running checkpoint when persistence fails after a handl
   assert.equal(persisted.status, "running");
   assert.equal(persisted.steps.find((step) => step.nodeId === "work")?.status, "running");
 });
+
+
+test("persists cooperative cancellation as a terminal execution state", async (t) => {
+  const path = await databasePath(t);
+  const store = new SqliteExecutionStore(path);
+  t.after(() => store.close());
+  const controller = new AbortController();
+  const runPromise = executeDurableWorkflow({
+    store, executionId: "cancelled-run", projectId: "project-1", definition,
+    input: "hello", signal: controller.signal,
+    handlers: new Map([["append", ({ signal }) => new Promise((resolve, reject) => {
+      signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })), { once: true });
+      setTimeout(() => controller.abort(), 0);
+    })]]),
+  });
+  const run = await runPromise;
+  assert.equal(run.execution.status, "cancelled");
+  assert.equal(run.result?.status, "cancelled");
+  assert.equal(run.execution.steps.find((step) => step.nodeId === "work")?.status, "cancelled");
+  const repeated = await executeDurableWorkflow({
+    store, executionId: "cancelled-run-again", projectId: "project-1", definition,
+    input: "hello", idempotencyKey: undefined,
+    handlers: new Map([["append", () => { throw new Error("must not rerun"); }]]),
+  }).catch((error) => error);
+  assert.ok(repeated instanceof Error);
+  assert.equal((await store.get("cancelled-run"))?.status, "cancelled");
+});

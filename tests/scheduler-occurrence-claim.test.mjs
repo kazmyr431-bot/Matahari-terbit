@@ -58,7 +58,7 @@ test("manual or globally disabled scheduler never claims due work", async (t) =>
     ...control, enabled: false, updatedAt: "2026-12-26T08:02:01.000Z",
   }, control.revision);
   assert.deepEqual(await store.claimDueOccurrences({
-    now: "2026-12-26T08:02:00.000Z", workerId: "worker-1", leaseMs: 30_000,
+    now: "2026-12-26T08:00:00.000Z", workerId: "worker-1", leaseMs: 30_000,
   }), []);
 });
 

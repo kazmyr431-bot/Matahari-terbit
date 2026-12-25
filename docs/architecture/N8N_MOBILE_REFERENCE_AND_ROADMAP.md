@@ -35,8 +35,8 @@
 ### مرحله ۳ — کنترل جریان پایه <بخش تحویل‌شده تأیید شد؛ CI شمارهٔ ۵۸>
 پیاده‌سازی شرط و branch routing با رد شاخهٔ غیرفعال، retry محدود و timeout هر گام. پذیرش این بخش: آزمون مسیرهای شرطی، skipped branch، تلاش مجدد و timeout؛ CI شمارهٔ ۵۸ موفق شد. این تأیید فقط به همین دامنهٔ پیاده‌سازی‌شده مربوط است؛ loop، merge پیشرفته، wait/resume، backoff، مسیر خطای قابل‌تنظیم و idempotency اجرایی هنوز تحویل نشده‌اند.
 
-### مرحله ۴ — وضعیت پایدار اجرا و قراردادهای بازیابی
-طراحی و پیاده‌سازی ذخیره‌سازی durable برای execution و stepها، checkpoint، وضعیت‌های قابل‌بازیابی، شناسهٔ idempotency، ثبت نتیجهٔ عملیات و قرارداد cancellation/AbortSignal. پذیرش: توقف و restart فرایند در نقاط مختلف، بازیابی از checkpoint، جلوگیری از ثبت/اجرای تکراری و آزمون سازگاری داده. این مرحله پیش‌نیاز scheduler و workerهای قابل‌اعتماد است.
+### مرحله ۴ — وضعیت پایدار اجرا و قراردادهای بازیابی <در حال طراحی؛ هنوز پیاده‌سازی نشده>
+طراحی و پیاده‌سازی ذخیره‌سازی durable برای execution و stepها، checkpoint، وضعیت‌های قابل‌بازیابی، شناسهٔ idempotency، ثبت نتیجهٔ عملیات و قرارداد cancellation/AbortSignal. ترتیب زیر رعایت شود: (الف) انتخاب و ثبت قرارداد storage و مدل recovery؛ (ب) پیاده‌سازی adapter پایدار و آزمون restart؛ (ج) checkpoint و idempotency با تضمین تراکنشی/قید یکتا؛ (د) قرارداد AbortSignal و لغو handler. از Map یا حافظهٔ فرایند به‌عنوان idempotency پایدار نام برده نشود. پذیرش: توقف و restart فرایند در نقاط مختلف، بازیابی از checkpoint، جلوگیری از ثبت/اجرای تکراری و آزمون سازگاری داده. این مرحله پیش‌نیاز scheduler و workerهای قابل‌اعتماد است.
 
 ### مرحله ۵ — زمان‌بند مستقل و بیدارباش مغز
 scheduler/supervisor جدا از مغز، schedule پایدار، heartbeat، wake/sleep، کنترل دستی و خودکار، watchdog، crash-loop protection و audit. پذیرش: خواب/خاموشی مغز، بیدارباش و ادامه از checkpoint در محیط آزمایشی.
@@ -70,6 +70,10 @@ RBAC، audit، secrets، telemetry، health checks، alerting، backup/restore �
 
 ### مرحله ۱۵ — قابلیت‌های اختصاصی طلوع و تکمیل پوشش
 فضای کاری گوشی، کنترل دستگاه، تماس/پیام، شبکهٔ اجتماعی، فریلنسری و self-evolving در قالب workflowهای امن؛ تکمیل ماتریس پوشش n8n. پذیرش: سناریوهای end-to-end با مجوز و شواهد.
+
+## معماری مغز اصلی و جایگزین
+
+طراحی failover مغز آنلاین به مدل محلی/آفلاین در `docs/architecture/BRAIN_ROUTING_AND_FAILOVER.md` تعریف شده است. این قابلیت به checkpoint و idempotency پایدار، supervisor مستقل و مدل محلی از پیش نصب/آماده نیاز دارد؛ بنابراین پیش از مراحل ۴ تا ۶ به‌عنوان قابلیت اجرایی ساخته نمی‌شود.
 
 ## وضعیت اجرای مراحل
 - مرحله ۰ در commit مستند ممیزی، با بررسی ساختار n8n، معماری اجرا/صف/worker، مدل workflow، nodeها/credentialها، مجوز، mobile fit و وضعیت واقعی مخزن طلوع تکمیل شد. گزارش: `docs/architecture/N8N_REFERENCE_AUDIT.md`.

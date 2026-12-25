@@ -16,7 +16,8 @@
     "notifications": "Notifications",
     "profile": "System admin",
     "menu": "Open menu",
-    "language": "فارسی"
+    "language": "فارسی",
+    "followDevice": "Follow device language"
   },
   "welcome": "Welcome to Toloou",
   "welcomeSubtitle": "Monitor your workspace and core areas from one place.",

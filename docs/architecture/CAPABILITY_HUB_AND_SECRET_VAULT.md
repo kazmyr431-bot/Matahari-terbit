@@ -1,0 +1,75 @@
+# Capability Hub and Secret Vault Architecture
+
+## Purpose
+The Capability Hub is the central capability supply plane for Toloou. It is not merely a project archive. It discovers, validates, provisions, versions and revokes the tools, connectors, skills, environments and services agents need. It is independent from agent repositories and from the secret vault.
+
+## Plane separation
+- **Capability control plane:** catalog, manifests, policy checks, package lifecycle, dependency graph and entitlement decisions.
+- **Execution plane:** isolated tool/connector processes and ephemeral environments.
+- **Secret plane:** separate vault/KMS boundary and credential broker. No direct reads from agents, prompts, memory, project warehouse or ordinary logs.
+- **Project plane:** central integration, review, preview and immutable delivery warehouse.
+- **Governance plane:** agent feedback, performance review, complaint handling and owner-controlled succession process.
+
+## Capability package contract
+Every package must declare:
+- immutable package ID, publisher identity, semantic version and signature;
+- purpose, supported operations, input/output schemas and API contract version;
+- requested permissions, secret scopes, network destinations and filesystem scopes;
+- dependencies, compatibility matrix, resource quotas and estimated cost;
+- sandbox profile, health checks, contract tests, integration tests and threat model;
+- install, upgrade, migration, disable, uninstall and rollback procedures.
+
+Unsigned or untrusted packages enter quarantine. Validate signature/provenance, dependency and license scans, malware checks, permission diff, sandbox behavior and independent review before promotion. A package being available in the catalog does not grant it to an agent.
+
+## Discovery and provisioning lifecycle
+1. Agent describes the task and missing capability.
+2. Hub searches installed and approved packages, connectors, reusable skills and available lab resources.
+3. Policy evaluates agent identity, mission, project, owner permissions, risk, budget and requested scopes.
+4. If absent, Hub proposes a connector/package build or owner-approved installation.
+5. Package is installed in isolated staging; contract/integration/security tests run.
+6. A narrowly scoped, time-limited entitlement is issued to the requesting agent.
+7. Runtime broker launches the capability and returns only the minimum required result.
+8. Health, cost, usage and audit metadata are recorded; secret values are redacted.
+9. Revocation disables future calls, expires credentials and terminates owned sessions according to policy.
+
+Installing a connector and authorizing access to a specific account/data set are distinct approvals. For example, adding a GitHub connector does not automatically grant repository write access.
+
+## Secret Vault — separate confidential room
+- Deploy behind a distinct security boundary and identity policy, preferably separate service/process and storage account; keys protected by KMS/HSM or equivalent owner-controlled key boundary.
+- Encrypt at rest and in transit; envelope encryption; rotation, expiry, revocation, backup and recovery drills.
+- Credential broker issues short-lived, audience-bound credentials or performs signing/API calls without exposing raw values to agents.
+- Secret references are opaque IDs. Agents receive operation results, not secret values.
+- Redact secrets from logs, traces, prompts, screenshots, crash dumps, artifacts and telemetry.
+- Audit who/what requested which secret scope, for which mission, when, and with what outcome; never audit the secret value.
+- Owner recovery and break-glass access require strong authentication, explicit audit and notification.
+
+## Agent feedback and manager succession ledger
+- Append-only entries support criticism, grievances, incident reports, performance reviews, evidence, responses and proposals to replace an agent or manager.
+- Each entry records author identity (or protected reporter token), timestamp, subject, mission, evidence references, conflict-of-interest declarations, review state and resolution.
+- Agents may criticize leadership without retaliation. The system must not suppress criticism merely because it challenges the manager.
+- A manager cannot erase complaints, rewrite audit history, revoke the reporter's unrelated access or unilaterally appoint itself permanent successor.
+- Succession uses a predeclared owner-approved policy: independent reviewers, evidence thresholds, conflict checks, response opportunity, owner confirmation or a previously authorized fallback succession procedure.
+- A vote or coalition proposal is evidence/input, never automatic authority to seize owner control, secrets, policies or infrastructure.
+
+## Modular add/remove lifecycle
+- Capabilities are isolated packages with stable, versioned APIs and explicit dependency declarations.
+- Use semantic versioning, compatibility checks, schema migrations, feature flags, contract tests, integration tests and resource/network isolation.
+- Before uninstall, compute reverse dependencies, active sessions, stored data and migration/backup needs. Refuse unsafe removal or stage a compatible replacement.
+- Use canary rollout, health gates, rollback and immutable release records.
+- The design goal is that adding/removing one capability does not require editing unrelated subsystems. This is guaranteed only where contracts and dependencies remain compatible; test evidence is required.
+
+## Phone-control capability request
+An agent assigned to owner-phone operations requests a capability by purpose and exact operation. Hub verifies device ownership, Android version, supported APIs, policy and owner authorization, then provisions the appropriate adapter. It cannot grant an OS permission that Android does not expose. Device unlock must use the official system authentication UI and owner presence/approval; credentials must not be extracted, guessed, stored or bypassed.
+
+## Acceptance criteria
+- A new connector can be installed in staging without editing unrelated agent or scheduler code.
+- Agent receives only explicitly granted operations and cannot read raw vault values.
+- Secret rotation/revocation takes effect without rebuilding agent packages.
+- Untrusted package remains quarantined and cannot access production credentials.
+- Removing a capability detects reverse dependencies and safely blocks or migrates them.
+- Agent criticism remains append-only and cannot be erased by the manager under review.
+- Manager succession cannot change owner identity, policy root, vault ownership or audit integrity.
+- Every install, entitlement, execution, secret broker call and revocation has an auditable record.
+
+## Status
+Architecture specification only. Implementation requires separate milestones for catalog/manifest, package sandbox, connector SDK, vault/broker, governance ledger, lab provisioning and modular lifecycle.

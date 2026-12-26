@@ -659,7 +659,7 @@
 - [x] محاسبه و اعمال ظرفیت کل در همان تراکنش اتمیک `claimDueOccurrences`؛ تمام workerهای متصل به همان فایل SQLite از یک سقف مشترک پیروی می‌کنند.
 - [x] احتساب وضعیت‌های `claimed`، `dispatching` و `reconciliation_required` در بودجهٔ ظرفیت؛ بازیابی claim منقضی ظرفیت تازه مصرف نمی‌کند و dispatch مبهم تا reconciliation ظرفیت را اشغال نگه می‌دارد.
 - [x] افزودن تست‌های چند اتصال برای سقف مشترک، بازیابی claim، آزادشدن ظرفیت پس از settlement، quarantine dispatch مبهم، سازگاری دادهٔ قدیمی و اعتبارسنجی مقدار.
-- وضعیت: پیاده‌سازی و آزمون‌ها در branch انجام شده‌اند؛ منتظر CI Push/PR روی commit نهایی هستیم. تا موفقیت CI تکمیل‌شده اعلام نمی‌شود.
+- وضعیت: تکمیل‌شده و CI تأییدشده؛ commit `ba53be22e3ef99ec2418f3c3aee9fa414489e1ec`، Push #292 و PR #293 هر دو موفق شدند. Domain contract tests، TypeScript typecheck و production build در CI همان commit سبز است.
 - محدودیت: سقف فقط برای workerهایی سراسری است که از همان فایل SQLite محلی و تراکنش‌های آن استفاده می‌کنند؛ اشتراک فایل SQLite روی filesystem شبکه‌ای یا چند میزبان پشتیبانی/تضمین نمی‌شود. این قابلیت rate limit زمانی، quota منابع CPU/RAM، سقف backlog یا محدودیت per-project/per-provider نیست.
 - امنیت: تغییر این سقف باید از مسیر server-side مورداعتماد و با مجوز مالک انجام شود؛ این زیرگام endpoint احراز هویت یا پنل مدیریتی اضافه نمی‌کند.
 

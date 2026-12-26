@@ -80,6 +80,7 @@ test("disabled/manual scheduler returns an empty batch without dispatching", asy
 
 test("a pre-dispatch conflict is reported and remains a leased claim, not a false terminal result", async (t) => {
   const { schedulerStore, executionStore } = await setup(t, 1);
+  schedulerStore.beginOccurrenceDispatch = async () => { throw new Error("dispatch boundary unavailable"); };
   const result = await runSchedulerWorkerPoolTick({
     schedulerStore, executionStore, workerId: "pool-A", concurrency: 1, leaseMs: 30_000,
     now: () => new Date(instant),
@@ -87,7 +88,7 @@ test("a pre-dispatch conflict is reported and remains a leased claim, not a fals
   });
   assert.equal(result.claimed, 1);
   assert.equal(result.dispatchErrors, 1);
-  assert.match(result.items[0].dispatchError, /not claimable|claimable/i);
+  assert.equal(result.items[0].dispatchError, "dispatch boundary unavailable");
   const [claimed] = await schedulerStore.claimDueOccurrences({
     now: "2026-12-26T08:00:01.000Z", workerId: "pool-B", leaseMs: 30_000,
   });

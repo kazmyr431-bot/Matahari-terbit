@@ -47,7 +47,7 @@ function privateKey(value: WatchdogKeyMaterial): KeyObject {
   return key;
 }
 function publicKey(value: WatchdogKeyMaterial): KeyObject {
-  const key = typeof value === "string" || Buffer.isBuffer(value) ? createPublicKey(value) : createPublicKey(value);
+  const key = typeof value === "string" || Buffer.isBuffer(value) ? createPublicKey(value) : value;
   if (key.type !== "public" || key.asymmetricKeyType !== "ed25519") throw new TypeError("An Ed25519 public key is required.");
   return key;
 }

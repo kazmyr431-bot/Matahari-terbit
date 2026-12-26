@@ -90,7 +90,7 @@ export async function settleVerifiedSchedulerReconciliation(options: {
   if (!options.ownerId.trim() || !options.eventId.trim() || !options.correlationId.trim()
     || !options.occurrenceId.trim() || !options.settledAt.endsWith("Z")
     || Number.isNaN(Date.parse(options.settledAt))) throw new TypeError("Owner, occurrence, event, correlation and settlement time are required.");
-  const inspected = await inspectSchedulerReconciliation({ schedulerStore: options.schedulerStore, executionStore: options.executionStore });
+  const inspected = await inspectSchedulerReconciliation({ schedulerStore: options.schedulerStore, executionStore: options.executionStore, limit: 10_000 });
   const item = inspected.find((candidate) => candidate.occurrence.occurrenceId === options.occurrenceId);
   if (!item || item.status !== "matched_terminal" || !item.execution) {
     throw new SchedulerSettlementAuthorizationError("Occurrence has no verified matching terminal execution.");

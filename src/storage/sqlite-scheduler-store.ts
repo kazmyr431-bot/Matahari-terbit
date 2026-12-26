@@ -618,7 +618,9 @@ export class SqliteSchedulerStore implements SchedulerStore {
       if (!row) throw new SchedulerStoreConflictError("Occurrence does not exist.");
       const previous = deserializeOccurrence(row);
       const execution = options.execution;
-      const terminal = ["succeeded", "failed", "cancelled"].includes(execution.status);
+      const terminal = ["succeeded", "failed", "cancelled"].includes(execution.status)
+        && typeof execution.finishedAt === "string" && isIsoDate(execution.finishedAt)
+        && Date.parse(execution.finishedAt) <= Date.parse(options.settledAt);
       const matches = execution.projectId === previous.projectId && execution.workflowId === previous.workflowId
         && execution.workflowVersionId === previous.workflowVersionId
         && execution.idempotencyKey === previous.idempotencyKey
@@ -670,7 +672,11 @@ export class SqliteSchedulerStore implements SchedulerStore {
     const row = this.db.prepare("SELECT event_json FROM scheduler_reconciliation_audit WHERE event_id = ?")
       .get(eventId) as { event_json: string } | undefined;
     if (!row) return undefined;
-    try { return createOperationalAuditEvent(JSON.parse(row.event_json) as OperationalAuditEvent); }
+    try {
+      const event = createOperationalAuditEvent(JSON.parse(row.event_json) as OperationalAuditEvent);
+      if (event.eventId !== eventId) throw new TypeError("Audit event ID does not match its index.");
+      return event;
+    }
     catch (error) { throw new SchedulerStoreCorruptionError("A scheduler reconciliation audit event is unreadable.", { cause: error }); }
   }
 

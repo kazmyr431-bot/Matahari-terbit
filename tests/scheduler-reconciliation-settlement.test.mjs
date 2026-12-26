@@ -29,7 +29,7 @@ async function setup(t) {
     schemaVersion: 1, executionId: "execution-A", projectId: occurrence.projectId, workflowId: occurrence.workflowId,
     workflowVersionId: occurrence.workflowVersionId, status: "succeeded", input: occurrence.input,
     idempotencyKey: occurrence.idempotencyKey, steps: [], createdAt: occurrence.scheduledAt,
-    updatedAt: "2026-12-26T08:00:03.000Z", revision: 0,
+    updatedAt: "2026-12-26T08:00:03.000Z", finishedAt: "2026-12-26T08:00:03.000Z", revision: 0,
   });
   return { schedulerStore, executionStore, occurrence, execution: created.execution };
 }

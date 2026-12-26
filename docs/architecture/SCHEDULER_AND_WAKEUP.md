@@ -75,5 +75,20 @@
 - Terminal matches may be used by a later explicit, lease-independent owner-authorized settlement step; this substep does not mutate occurrence state.
 - In-memory execution lookup is process-local and not suitable for production recovery; durable reconciliation requires the SQLite or another durable adapter.
 
+
+## 5D-3 — Owner-authorized reconciliation settlement (implemented; CI-verified)
+
+- `settleVerifiedSchedulerReconciliation` is an explicit operation; the read-only inspector remains read-only.
+- Settlement is allowed only for a `reconciliation_required` occurrence with a matching terminal execution. Project, workflow, immutable version, scoped idempotency key and JSON input must match; an existing execution reference must also match.
+- Terminal execution must include a valid `finishedAt` not later than the settlement timestamp. `succeeded` maps to occurrence `succeeded`; `failed` and `cancelled` map to `failed`.
+- The policy gate requires an owner actor and the exact `scheduler:reconcile:settle` scope for the occurrence resource. Missing scope, non-terminal work, mismatched data and stale/concurrent settlement are rejected.
+- SQLite schema v5 adds `scheduler_reconciliation_audit`. The occurrence state update and immutable audit insert run in one transaction; uniqueness constraints prevent a second audit settlement for the same occurrence.
+- Settlement never resumes a workflow, retries a handler, or infers that a missing execution proves no external side effect occurred.
+- Tests cover a verified terminal match, missing owner scope, durable audit retrieval and competing settlement attempts.
+
+### Authentication boundary
+
+The current repository does not yet contain a server authentication/session layer or an owner-facing API route. Therefore the `ownerId` and granted scopes passed to this operation must come from a trusted server-side identity/policy context; they must never be accepted directly from browser input or model output. This substep enforces policy claims and transactional integrity, but does not itself authenticate the human owner. Wiring trusted claims into a protected backend endpoint is a later backend/authentication task.
+
 ## Next
 Substep 5D-3 should add explicit owner-authorized settlement of verified terminal matches with an audit record and concurrency protection; it must not resume ambiguous work automatically.

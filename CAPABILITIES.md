@@ -547,7 +547,7 @@
 - [x] نتیجهٔ نامعلوم قرنطینه می‌شود و dispatcher اجرای دوم خودکار آغاز نمی‌کند.
 - [x] زیرگام ۵د-۲: بازرسی فقط‌خواندنی occurrenceهای قرنطینه‌شده و تطبیق با execution از طریق شناسهٔ ذخیره‌شده یا کلید idempotency محدود به پروژه/گردش‌کار؛ تطبیق نسخهٔ workflow و ورودی نیز الزامی است.
 - [x] آزمون‌های مرتبط با import صحیح SQLite store در CI Push شمارهٔ ۱۶۹ و PR شمارهٔ ۱۷۰ روی commit فوق موفق شدند.
-- [ ] settlement صریح ۵د-۳ در کد پیاده‌سازی شده و در انتظار CI است؛ daemon، worker pool، heartbeat، نگهبان‌ها، تعمیرکار و wake-up مغز هنوز پیاده‌سازی نشده‌اند.
+- [x] settlement صریح ۵د-۳ برای execution نهاییِ تطبیق‌یافته، با policy scope مالک، ثبت audit اتمیک و آزمون رقابت پیاده‌سازی و در CI تأیید شده است؛ این مرحله endpoint احراز هویت یا اتصال حساب مالک ایجاد نمی‌کند.
 
 
 ## عملیات خودگردان، مدیریت مدل‌ها و تاب‌آوری — طراحی و برنامه‌ریزی
@@ -559,7 +559,7 @@
 | مرحله | قابلیت | وضعیت | شاهد/مانع |
 |---|---|---|---|
 | O0 | قرارداد health، event/audit، وضعیت عملیاتی و policy decision | تکمیل‌شده (قرارداد پایه) | `src/operations/operational-contracts.ts` و `tests/operational-contracts.test.mjs`؛ تست قرارداد، typecheck و build در CI Push #194 و PR #195 روی `b38539554a753b692ce2a490aa7ec63c925e7c79` موفق. هنوز زیرساخت اجرایی health monitor/audit store/policy service محسوب نمی‌شود. |
-| O1 | settlement مالک‌مجاز برای reconciliation زیرگام ۵د-۳ | در حال پیاده‌سازی؛ منتظر CI | تطبیق terminal، policy scope مالک، audit اتمیک و آزمون رقابت اضافه شده؛ تکمیل پس از CI موفق |
+| O1 | settlement مالک‌مجاز برای reconciliation زیرگام ۵د-۳ | تکمیل‌شده (policy-scoped؛ CI سبز) | تطبیق terminal، مجوز scope مالک، audit اتمیک و آزمون رقابت؛ احراز هویت و route سرور هنوز خارج از دامنه است |
 | O2 | scheduler daemon و worker pool محدود | برنامه‌ریزی‌شده | daemon، lease loop، backpressure و recovery هنوز وجود ندارد |
 | O3 | مدیر عملیات و supervisor مأموریت مستقل از session مغز | برنامه‌ریزی‌شده | mission lifecycle و durable supervisor هنوز پیاده‌سازی نشده |
 | O4 | مدیر مدل‌ها، quota/اعتبار، سلامت و failover | برنامه‌ریزی‌شده | registry، policy routing و provider health هنوز پیاده‌سازی نشده |

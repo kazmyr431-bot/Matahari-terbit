@@ -101,6 +101,7 @@ test("confirmed-dead process is restarted idempotently and old incarnation is re
       },
       restart: async ({ recoveryKey }) => {
         receivedKey = recoveryKey;
+        await registry.registerWorker({ workerId: "worker-A", instanceId: "instance-new", now, leaseMs: 5_000 });
         return { status: "started", instanceId: "instance-new", startedAt: now, leaseMs: 5_000 };
       },
     },
@@ -112,8 +113,30 @@ test("confirmed-dead process is restarted idempotently and old incarnation is re
   const old = await registry.listWorkers({ now });
   assert.equal(old[0].state, "stopped");
   assert.equal(old[0].health, "stopped");
-  // The new process, not the supervisor, registers its own incarnation at startup.
+});
+
+
+test("old incarnation is retained until the replacement registers a healthy lease", async (t) => {
+  const registry = await setup(t);
+  await registerExpired(registry);
+  const controller = {
+    inspect: async () => "not_running",
+    restart: async () => ({ status: "started", instanceId: "instance-new", startedAt: now, leaseMs: 5_000 }),
+  };
+  const first = await runWorkerRecoverySupervisorTick({
+    workerRegistry: registry, schedulerStore: schedulerStore(), now,
+    isRecoveryAllowed: () => true, processController: controller,
+  });
+  assert.equal(first.items[0].disposition, "replacement_starting");
+  assert.equal((await registry.listWorkers({ now })).find((item) => item.instanceId === "instance-old")?.state, "active");
+
   await registry.registerWorker({ workerId: "worker-A", instanceId: "instance-new", now, leaseMs: 5_000 });
+  const second = await runWorkerRecoverySupervisorTick({
+    workerRegistry: registry, schedulerStore: schedulerStore(), now,
+    isRecoveryAllowed: () => true, processController: controller,
+  });
+  assert.equal(second.items.find((item) => item.previousInstanceId === "instance-old")?.disposition, "replacement_already_healthy");
+  assert.equal((await registry.listWorkers({ now })).find((item) => item.instanceId === "instance-old")?.state, "stopped");
 });
 
 test("healthy replacement prevents duplicate restart of an older expired incarnation", async (t) => {
@@ -141,7 +164,10 @@ test("dispatching occurrences remain reconciliation-only and are never replayed 
     now, isRecoveryAllowed: () => true,
     processController: {
       inspect: async () => "not_running",
-      restart: async () => ({ status: "started", instanceId: "instance-new", startedAt: now, leaseMs: 5_000 }),
+      restart: async () => {
+        await registry.registerWorker({ workerId: "worker-A", instanceId: "instance-new", now, leaseMs: 5_000 });
+        return { status: "started", instanceId: "instance-new", startedAt: now, leaseMs: 5_000 };
+      },
     },
   });
   assert.equal(result.restartedWorkers, 1);

@@ -90,7 +90,7 @@
 |---|---|---|---|
 | O0 | قراردادهای نسخه‌دار health، event/audit، وضعیت عملیاتی و policy decision | قراردادهای TypeScript و تست‌های امنیتی/انتقال حالت پیاده‌سازی شدند؛ CI Push #194 و PR #195 سبز روی `b38539554a753b692ce2a490aa7ec63c925e7c79` | تکمیل‌شده (قرارداد پایه؛ نه سرویس‌های اجرایی) |
 | O1 | تکمیل reconciliation مجاز occurrence در ۵د-۳ | settlement فقط برای نتیجهٔ terminal تطبیق‌یافته، policy scope مالک، audit اتمیک و concurrency test | تکمیل‌شده (policy-scoped؛ CI سبز) |
-| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، نظارت worker و restart recovery بدون replay مبهم | O2-1 تا O2-5 و O2-6a/O2-6b تکمیل و CI سبز؛ O2-6c هماهنگ‌کنندهٔ بازیابی کنترل‌شده در حال پیاده‌سازی |
+| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، نظارت worker و restart recovery بدون replay مبهم | O2-1 تا O2-5 و O2-6a تا O2-6c تکمیل و CI سبز؛ adapter اجرایی میزبان و recovery چندمیزبانه هنوز باقی‌اند |
 | O3 | مدیر عملیات مستقل از session مغز | mission supervisor، durable queue، checkpoint، timeout و بازیابی مأموریت | برنامه‌ریزی‌شده |
 | O4 | مدیر مدل‌ها و مسیریابی/failover | quota/health/latency/cost، privacy policy، circuit breaker و تست قطع provider | برنامه‌ریزی‌شده |
 | O5 | هماهنگ‌کنندهٔ آفلاین | مدل محلی از پیش آماده، محدودیت Local-only، تست قطع کامل اینترنت | برنامه‌ریزی‌شده |
@@ -215,4 +215,4 @@
 
 این زیرگام قرارداد و هماهنگ‌کنندهٔ قابل‌آزمون است؛ هنوز adapter واقعی برای systemd، Windows Service، Android service یا container orchestrator نصب/پیاده‌سازی نشده است. process زنده اما hung، مانیتورینگ سلامت میزبان، backoff پایدار و recovery چندمیزبانه در گام‌های بعدی باقی می‌مانند. هیچ restart واقعی میزبان با تست mock ادعا نمی‌شود.
 
-**وضعیت:** در حال پیاده‌سازی تا عبور آخرین commit از Domain tests، TypeScript typecheck و production build در هر دو Push و PR CI.
+**وضعیت:** تکمیل و CI تأییدشده؛ commit `4295cef29b3673aad1c30903d1feceadac25c32f`، Push #320 و PR #321 هر دو موفق شدند؛ Domain contract tests (۱۱۰ تست)، TypeScript typecheck و production build سبز هستند.

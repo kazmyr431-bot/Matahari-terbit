@@ -217,3 +217,31 @@ test("validates policy gate, timestamp and bounded inventory", async (t) => {
   await assert.rejects(runWorkerRecoverySupervisorTick({ ...base, limit: 0 }), RangeError);
   await assert.rejects(runWorkerRecoverySupervisorTick({ ...base, isRecoveryAllowed: () => "yes" }), TypeError);
 });
+
+
+test("durable restart policy quarantines after the configured failed-attempt budget", async (t) => {
+  const registry = await setup(t);
+  await registerExpired(registry);
+  const policy = { baseDelayMs: 1_000, maxDelayMs: 1_000, maxAttempts: 1, windowMs: 10_000, stableAfterMs: 2_000, jitterRatio: 0 };
+  let restarts = 0;
+  const controller = {
+    inspect: async () => "not_running",
+    restart: async () => { restarts += 1; return { status: "failed", reason: "start failed" }; },
+  };
+  const first = await runWorkerRecoverySupervisorTick({
+    workerRegistry: registry, schedulerStore: schedulerStore(), now,
+    isRecoveryAllowed: () => true, processController: controller,
+    restartPolicy: policy, restartJitterSample: () => 0.5,
+  });
+  assert.equal(first.items[0].disposition, "restart_failed");
+  assert.equal(first.items[0].restartAttempt, 1);
+
+  const second = await runWorkerRecoverySupervisorTick({
+    workerRegistry: registry, schedulerStore: schedulerStore(), now,
+    isRecoveryAllowed: () => true, processController: controller,
+    restartPolicy: policy, restartJitterSample: () => 0.5,
+  });
+  assert.equal(second.items[0].disposition, "restart_quarantined");
+  assert.equal(restarts, 1);
+  assert.equal((await registry.getRestartPolicy("worker-A"))?.quarantinedAt, now);
+});

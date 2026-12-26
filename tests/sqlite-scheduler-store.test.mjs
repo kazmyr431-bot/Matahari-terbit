@@ -38,9 +38,10 @@ test("starts disabled in manual mode and persists owner control across restart",
   const initial = await first.getControl();
   assert.equal(initial.enabled, false);
   assert.equal(initial.mode, "manual");
+  assert.equal(initial.maxActiveOccurrences, 32);
   assert.equal(initial.revision, 1);
   const saved = await first.saveControl({
-    enabled: true, mode: "automatic",
+    enabled: true, mode: "automatic", maxActiveOccurrences: 12,
     updatedAt: "2026-12-25T08:05:00.000Z", revision: initial.revision,
   }, initial.revision);
   assert.equal(saved.revision, 2);
@@ -48,6 +49,19 @@ test("starts disabled in manual mode and persists owner control across restart",
   const reopened = new SqliteSchedulerStore(path);
   t.after(() => reopened.close());
   assert.deepEqual(await reopened.getControl(), saved);
+});
+
+test("migrates legacy scheduler control snapshots to the safe global concurrency default", async (t) => {
+  const path = await databasePath(t);
+  const store = new SqliteSchedulerStore(path);
+  const control = await store.getControl();
+  const { maxActiveOccurrences: _legacyField, ...legacy } = control;
+  store.db.prepare("UPDATE scheduler_control SET state_json = ? WHERE singleton_id = 1")
+    .run(JSON.stringify(legacy));
+  store.close();
+  const reopened = new SqliteSchedulerStore(path);
+  t.after(() => reopened.close());
+  assert.equal((await reopened.getControl()).maxActiveOccurrences, 32);
 });
 
 test("persists scheduled workflow definitions and lists enabled schedules by due time", async (t) => {
@@ -109,6 +123,94 @@ test("detects stale scheduler-control writes", async (t) => {
   }, state.revision), SchedulerStoreConflictError);
 });
 
+
+
+test("enforces one durable global concurrency cap across independent worker connections", async (t) => {
+  const path = await databasePath(t);
+  const first = new SqliteSchedulerStore(path);
+  const second = new SqliteSchedulerStore(path);
+  t.after(() => { first.close(); second.close(); });
+  await first.createSchedule(schedule());
+  await first.createSchedule(schedule({ scheduleId: "schedule-2" }));
+  await first.createSchedule(schedule({ scheduleId: "schedule-3" }));
+  const control = await first.getControl();
+  await first.saveControl({ ...control, enabled: true, mode: "automatic",
+    maxActiveOccurrences: 2, updatedAt: "2026-12-26T07:59:00.000Z" }, control.revision);
+  const firstClaims = await first.claimDueOccurrences({
+    now: "2026-12-26T08:00:00.000Z", workerId: "worker-A", limit: 2, leaseMs: 30_000,
+  });
+  const secondClaims = await second.claimDueOccurrences({
+    now: "2026-12-26T08:00:00.000Z", workerId: "worker-B", limit: 2, leaseMs: 30_000,
+  });
+  assert.equal(firstClaims.length, 2);
+  assert.equal(secondClaims.length, 0);
+});
+
+test("reclaims expired claims within the global cap without opening extra capacity", async (t) => {
+  const path = await databasePath(t);
+  const first = new SqliteSchedulerStore(path);
+  const second = new SqliteSchedulerStore(path);
+  t.after(() => { first.close(); second.close(); });
+  await first.createSchedule(schedule());
+  await first.createSchedule(schedule({ scheduleId: "schedule-2" }));
+  await first.createSchedule(schedule({ scheduleId: "schedule-3" }));
+  const control = await first.getControl();
+  await first.saveControl({ ...control, enabled: true, mode: "automatic",
+    maxActiveOccurrences: 2, updatedAt: "2026-12-26T07:59:00.000Z" }, control.revision);
+  const initial = await first.claimDueOccurrences({
+    now: "2026-12-26T08:00:00.000Z", workerId: "worker-A", limit: 2, leaseMs: 1_000,
+  });
+  const recovered = await second.claimDueOccurrences({
+    now: "2026-12-26T08:00:01.000Z", workerId: "worker-B", limit: 1, leaseMs: 30_000,
+  });
+  assert.equal(recovered.length, 1);
+  assert.equal(recovered[0].occurrenceId, initial[0].occurrenceId);
+  assert.equal(recovered[0].attempt, 2);
+  assert.equal((await first.claimDueOccurrences({
+    now: "2026-12-26T08:00:01.000Z", workerId: "worker-C", limit: 2, leaseMs: 30_000,
+  })).length, 0);
+  await second.beginOccurrenceDispatch({
+    occurrenceId: recovered[0].occurrenceId, workerId: "worker-B", now: "2026-12-26T08:00:02.000Z",
+  });
+  await second.settleOccurrence({
+    occurrenceId: recovered[0].occurrenceId, workerId: "worker-B",
+    settledAt: "2026-12-26T08:00:03.000Z", outcome: "succeeded",
+  });
+  assert.equal((await second.claimDueOccurrences({
+    now: "2026-12-26T08:00:03.000Z", workerId: "worker-C", limit: 2, leaseMs: 30_000,
+  })).length, 1);
+});
+
+test("keeps reconciliation-required ambiguous dispatches inside the global capacity budget", async (t) => {
+  const path = await databasePath(t);
+  const first = new SqliteSchedulerStore(path);
+  const second = new SqliteSchedulerStore(path);
+  t.after(() => { first.close(); second.close(); });
+  await first.createSchedule(schedule());
+  await first.createSchedule(schedule({ scheduleId: "schedule-2" }));
+  const control = await first.getControl();
+  await first.saveControl({ ...control, enabled: true, mode: "automatic",
+    maxActiveOccurrences: 1, updatedAt: "2026-12-26T07:59:00.000Z" }, control.revision);
+  const [claimed] = await first.claimDueOccurrences({
+    now: "2026-12-26T08:00:00.000Z", workerId: "worker-A", limit: 1, leaseMs: 1_000,
+  });
+  await first.beginOccurrenceDispatch({
+    occurrenceId: claimed.occurrenceId, workerId: "worker-A", now: "2026-12-26T08:00:00.500Z",
+  });
+  assert.equal((await second.claimDueOccurrences({
+    now: "2026-12-26T08:00:01.000Z", workerId: "worker-B", limit: 1, leaseMs: 30_000,
+  })).length, 0);
+  assert.equal((await second.listReconciliationRequired()).length, 1);
+});
+
+test("rejects an invalid global concurrency cap", async (t) => {
+  const path = await databasePath(t);
+  const store = new SqliteSchedulerStore(path);
+  t.after(() => store.close());
+  const control = await store.getControl();
+  await assert.rejects(store.saveControl({ ...control, maxActiveOccurrences: 0 }, control.revision), TypeError);
+  await assert.rejects(store.saveControl({ ...control, maxActiveOccurrences: 1_025 }, control.revision), TypeError);
+});
 
 test("renews an active occurrence lease only for its current owner", async (t) => {
   const path = await databasePath(t);

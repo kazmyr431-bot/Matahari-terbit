@@ -166,8 +166,13 @@ test("reclaims expired claims within the global cap without opening extra capaci
   assert.equal(recovered.length, 1);
   assert.equal(recovered[0].occurrenceId, initial[0].occurrenceId);
   assert.equal(recovered[0].attempt, 2);
-  assert.equal((await first.claimDueOccurrences({
+  const secondRecovery = await first.claimDueOccurrences({
     now: "2026-12-26T08:00:01.000Z", workerId: "worker-C", limit: 2, leaseMs: 30_000,
+  });
+  assert.equal(secondRecovery.length, 1);
+  assert.equal(secondRecovery[0].occurrenceId, initial[1].occurrenceId);
+  assert.equal((await first.claimDueOccurrences({
+    now: "2026-12-26T08:00:01.000Z", workerId: "worker-D", limit: 2, leaseMs: 30_000,
   })).length, 0);
   await second.beginOccurrenceDispatch({
     occurrenceId: recovered[0].occurrenceId, workerId: "worker-B", now: "2026-12-26T08:00:02.000Z",

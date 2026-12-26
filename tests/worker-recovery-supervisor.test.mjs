@@ -110,9 +110,9 @@ test("confirmed-dead process is restarted idempotently and old incarnation is re
   assert.equal(result.items[0].disposition, "restarted");
   assert.equal(result.items[0].newInstanceId, "instance-new");
   assert.equal(receivedKey, "worker-recovery:worker-A:instance-old");
-  const old = await registry.listWorkers({ now });
-  assert.equal(old[0].state, "stopped");
-  assert.equal(old[0].health, "stopped");
+  const old = (await registry.listWorkers({ now })).find((item) => item.instanceId === "instance-old");
+  assert.equal(old?.state, "stopped");
+  assert.equal(old?.health, "stopped");
 });
 
 

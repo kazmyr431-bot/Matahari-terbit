@@ -28,13 +28,13 @@ This index reconciles the user/assistant agreements recorded during the 26 Decem
 | Project Forge, central project workbench, Delivery Vault, immutable artifacts, virtual-device QA and rollback | §§14, 14.1, 27, 31.4 | `AGENT_DEVELOPMENT_WORKSPACES.md`; `PLATFORM_OPERATIONS_AND_OWNER_WORKBENCH.md` | Covered; distinct from each agent's own repository and from Toloou Store. |
 | Pinned action/cost/decision receipts with rationale, authorization, amount, evidence and rollback | §§20, 28, 31.5 | `PLATFORM_OPERATIONS_AND_OWNER_WORKBENCH.md` | Covered; a receipt is audit evidence, never spending authorization. |
 | Group rooms for owner/agents/projects/operations and bridge from an external assistant/current chat when a real authorized connector exists | §§25, 29, 31.6 | `PLATFORM_OPERATIONS_AND_OWNER_WORKBENCH.md` | Covered; no unsupported direct ChatGPT endpoint is assumed. |
-| Capability Hub, private Store, Secret Vault, package lifecycle, signed manifests and modular install/upgrade/rollback | §§12, 15, 32, 37 | `CAPABILITY_HUB_AND_SECRET_VAULT.md`; `TOLOOU_STORE_AND_CAPABILITY_CATALOG.md` | Covered as separate layers: Store UI/catalog, Hub provisioning, Vault secrets, agent repos, Project Forge. |
+| Capability Hub, private Store, Secret Vault, package lifecycle, signed manifests and modular install/upgrade/rollback | §§12, 15, 37, 39 | `CAPABILITY_HUB_AND_SECRET_VAULT.md`; `TOLOOU_STORE_AND_CAPABILITY_CATALOG.md` | Covered as separate layers: Store UI/catalog, Hub provisioning, Vault secrets, agent repos, Project Forge. |
 | Private Stable/Development environments and ~98% change-without-core-release KPI | §§15, 37 | `CAPABILITY_HUB_AND_SECRET_VAULT.md`; `GOVERNANCE_AND_EXECUTION.md` | Covered; 98% is a measured target, not a guarantee. |
 | Internal/external security testing, active defense at owner-controlled boundaries, audit, privacy and safe recovery | §§16–18, 21, 35 | `AUTONOMOUS_BODY_AND_OWNER_CONTROL.md`; `PLATFORM_OPERATIONS_AND_OWNER_WORKBENCH.md` | Covered; no hack-back or unauthorized third-party access. |
 | Agent feedback/grievance journal, independent review and owner-controlled manager succession | §12.4, §§3, 35 | `CAPABILITY_HUB_AND_SECRET_VAULT.md`; governance rules | Covered; agent votes/coalitions cannot seize owner authority or remove a manager unilaterally. |
 | Two independent watchdogs **per managed server**, offline coordinator, 20-day unattended target, Wake Controller and separate recovery/power path | §§21, 24, 32, 31.1 | `AUTONOMOUS_OPERATIONS_AND_RESILIENCE_ROADMAP.md`; `SCHEDULER_AND_WAKEUP.md` | Clarified in this reconciliation: minimum is a model/analysis guard plus robot/service guard for each managed server, not two guards globally. Still planned, not complete. |
 | Intentional timed rest: all operational monitors/guards/repairers inactive; only minimal Wake Controller remains | §§21, 24, 31.1 | `AUTONOMOUS_OPERATIONS_AND_RESILIENCE_ROADMAP.md` | Covered; intentional stop/rest must never be mistaken for failure. |
-| Automatic online-to-offline brain failover and stable automatic return to online after repair | §§2, 461+, 33 (failover section) | `BRAIN_ROUTING_AND_FAILOVER.md` | Covered; checkpoint, idempotency, hysteresis, audit, safe hand-back and shared offline-instance protection are required; runtime not implemented. |
+| Automatic online-to-offline brain failover and stable automatic return to online after repair | §§2, 461+, 40 (failover section) | `BRAIN_ROUTING_AND_FAILOVER.md` | Covered; checkpoint, idempotency, hysteresis, audit, safe hand-back and shared offline-instance protection are required; runtime not implemented. |
 | Toloou is owner-private; no public release as default; modular additions should avoid unnecessary core releases | §§1, 37 | `GOVERNANCE_AND_EXECUTION.md` | Covered; internal promotion is not public release. |
 | Backup/restore, resource budgets, IAM/MFA, token expiry/revocation, consent/retention, SBOM/provenance and accessibility/performance testing | §§18, 20, 35 | `CAPABILITY_HUB_AND_SECRET_VAULT.md`; `PLATFORM_OPERATIONS_AND_OWNER_WORKBENCH.md` | Covered as cross-cutting requirements; implementation is staged. |
 
@@ -43,10 +43,10 @@ This index reconciles the user/assistant agreements recorded during the 26 Decem
 The inventory contains some historical addenda that refine an earlier canonical area:
 
 - §§26–35 are the canonical topical entries for shared browser, Project Forge/Delivery Vault, receipts, group bridge, workflow, Android, watchdogs, customer scanner, social operations and additional cross-cutting controls.
-- The later dated appendix currently titled §31.1–§31.10 supplies more precise acceptance criteria for those same topics. It is a refinement/history record, not ten new independent capabilities. Do not create another copy of these features.
+- The unnumbered dated appendix (“پیوست تکمیلی توافق‌های ۲۶ دسامبر ۲۰۲۶”, criteria 1–10) supplies more precise acceptance criteria for those same topics. It is a refinement/history record, not ten new independent capabilities. Do not create another copy of these features.
 - The full n8n parity section expands the workflow goal; it does not create a second workflow engine.
 - The 98% Stable/Development section refines controlled self-evolution and modularity; it does not create a second self-evolution subsystem.
-- Store and brain failover are separate requirements and are not synonyms for Capability Hub or ordinary model routing.
+- Store (§39) and brain failover (§40) are separate requirements and are not synonyms for Capability Hub or ordinary model routing.
 
 ## Explicit gap closed by this reconciliation
 

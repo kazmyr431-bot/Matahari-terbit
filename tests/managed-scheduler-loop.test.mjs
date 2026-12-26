@@ -89,3 +89,34 @@ test("a transient tick error is reported and a later tick still runs", async () 
   assert.equal(errors[0].message, "temporary store failure");
   assert.equal(loop.getState(), "stopped");
 });
+
+test("managed loop registers a process incarnation, heartbeats while idle and records graceful stop", async () => {
+  const calls = [];
+  const workerRegistry = {
+    async registerWorker(input) { calls.push(["register", input]); },
+    async heartbeatWorker(input) { calls.push(["heartbeat", input]); },
+    async transitionWorker(input) { calls.push(["transition", input]); },
+    async listWorkers() { return []; },
+  };
+  let ticks = 0;
+  const loop = startManagedSchedulerLoop(options({
+    workerRegistry,
+    workerInstanceId: "process-incarnation-1",
+    workerLeaseMs: 1_000,
+    workerHeartbeatIntervalMs: 10,
+    now: () => new Date("2026-12-26T10:00:00.000Z"),
+    intervalMs: 100,
+    runTick: async () => {
+      ticks += 1;
+      return { workerId: "loop-test", claimed: 0, completedDispatches: 0, dispatchErrors: 0, items: [] };
+    },
+  }));
+  await waitFor(() => calls.some(([kind]) => kind === "heartbeat"));
+  assert.equal(calls[0][0], "register");
+  assert.equal(calls[0][1].instanceId, "process-incarnation-1");
+  await loop.stop();
+  assert.ok(calls.some(([kind, input]) => kind === "transition" && input.state === "stopping"));
+  assert.ok(calls.some(([kind, input]) => kind === "transition" && input.state === "stopped"));
+  assert.equal(loop.getState(), "stopped");
+  assert.ok(ticks >= 1);
+});

@@ -176,3 +176,17 @@
 - وضعیت: تکمیل و CI تأییدشده؛ commit `4697a5b41a0bfe0e3d6e8a809028cebd64a5cc40`، Push #297 و PR #298 هر دو موفق شدند؛ Domain tests، TypeScript typecheck و production build سبز هستند.
 - مرز ایمنی: inspection فقط‌خواندنی است؛ نه مرگ process را اثبات می‌کند و نه state را تغییر می‌دهد. reclaim فقط از claim اتمیک، و dispatch مبهم فقط از reconciliation موجود قابل پیگیری است؛ replay کورکورانه ممنوع است.
 - محدودیت: هنوز worker registry/heartbeat مستقل، process supervisor، توقف/راه‌اندازی مجدد process، تشخیص میزبان خاموش یا recovery پس از restart پیاده‌سازی نشده است.
+
+
+## زیرگام O2-6b — ثبت پایدار حضور و چرخهٔ عمر Worker
+
+- [x] `WorkerRegistryStore` مستقل از occurrence leaseها تعریف شد؛ هر worker process با `workerId` منطقی و `instanceId` یکتای incarnation ثبت می‌شود.
+- [x] adapter `SqliteWorkerRegistryStore` با جدول مستقل، WAL، durability و index انقضای lease افزوده شد؛ دادهٔ worker با schema زمان‌بند موجود تداخل نسخه ندارد.
+- [x] heartbeat فقط وقتی پذیرفته می‌شود که instance در حالت active و lease قبلی هنوز معتبر باشد؛ process با lease منقضی نمی‌تواند همان incarnation را زنده‌سازی کند و باید با instanceId تازه ثبت شود.
+- [x] وضعیت‌های active → stopping → stopped یک‌طرفه‌اند؛ توقف، lease را در همان زمان پایان می‌دهد.
+- [x] گزارش سلامت صرفاً مشاهده‌ای است: active با lease معتبر = healthy؛ active با lease منقضی = suspected_unavailable؛ توقف‌ها جدا نمایش داده می‌شوند.
+- [x] حلقهٔ مدیریت‌شده به‌صورت اختیاری registry را در startup ثبت می‌کند، مستقل از tickها heartbeat می‌فرستد و در shutdown ابتدا stopping، سپس پس از پایان tick جاری stopped ثبت می‌کند.
+- وضعیت: پیاده‌سازی و آزمون‌ها در branch اضافه شده‌اند؛ منتظر CI نهایی هستیم.
+- مرز: این capability worker registry/heartbeat و graceful lifecycle است، نه process supervisor. عدم heartbeat علت قطعی مرگ نیست؛ هیچ kill/restart خودکار یا replay رخ نمی‌دهد.
+- محدودیت deployment: SQLite محلی برای یک میزبان مناسب است؛ این زیرگام ادعای worker registry توزیع‌شده، HA چندمیزبانه یا جایگزینی Redis/PostgreSQL را ندارد.
+- الگوی مرجع n8n: queue mode در n8n نقش main را از workerهای اجرا جدا می‌کند، امکان افزودن/حذف worker دارد و برای worker health endpointهای `/healthz` و `/healthz/readiness` را مستند کرده است. طلوع همین تفکیک control/execution و health visibility را با registry پایدار و heartbeat lease-based مستقل طراحی می‌کند؛ نه کد n8n را کپی می‌کند و نه فناوری Redis را بدون نیازسنجی تحمیل می‌کند. مرجع: https://docs.n8n.io/hosting/scaling/queue-mode/ (بخش Worker server و View running workers).

@@ -123,3 +123,8 @@ README رسمی n8n می‌گوید مخزن تحت Sustainable Use License و E
 - [x] ترتیب مرحله بعدی تعیین شد.
 
 **نتیجه:** مرحله صفر تکمیل شد. مرحله بعدی نقشه راه، مرحله ۱ یعنی طراحی مدل داده و قراردادهای پایهٔ workflow است. در این مرحله هنوز موتور اجرا یا رابط workflow ساخته نمی‌شود.
+
+
+## تکمیل مرجع صف n8n برای حضور و سلامت Worker
+
+مستند رسمی queue mode، تفکیک main instance از workerهای اجرا، مقیاس‌پذیری با افزودن/حذف worker، health endpointهای `/healthz` و `/healthz/readiness` و مشاهدهٔ workerها را توضیح می‌دهد. طلوع این الگوها را در O2-6b به‌صورت registry مستقل و lease-based heartbeat بازطراحی می‌کند. تفاوت مهم: health lease منقضی در طلوع فقط `suspected_unavailable` است و اثبات مرگ process نیست. انتخاب SQLite فعلی فقط برای یک میزبان است؛ خود مستند n8n نیز استفاده از SQLite برای queue mode توزیع‌شده را توصیه نمی‌کند. مرجع رسمی: https://docs.n8n.io/hosting/scaling/queue-mode/

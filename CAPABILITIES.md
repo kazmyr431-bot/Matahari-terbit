@@ -573,7 +573,7 @@
 |---|---|---|---|
 | O0 | قرارداد health، event/audit، وضعیت عملیاتی و policy decision | تکمیل‌شده (قرارداد پایه) | `src/operations/operational-contracts.ts` و `tests/operational-contracts.test.mjs`؛ تست قرارداد، typecheck و build در CI Push #194 و PR #195 روی `b38539554a753b692ce2a490aa7ec63c925e7c79` موفق. هنوز زیرساخت اجرایی health monitor/audit store/policy service محسوب نمی‌شود. |
 | O1 | settlement مالک‌مجاز برای reconciliation زیرگام ۵د-۳ | تکمیل‌شده (policy-scoped؛ CI سبز) | تطبیق terminal، مجوز scope مالک، audit اتمیک و آزمون رقابت؛ احراز هویت و route سرور هنوز خارج از دامنه است |
-| O2 | scheduler daemon و worker pool محدود | O2-1 تا O2-5 و O2-6a تکمیل و CI سبز؛ O2-6b ثبت حضور و چرخهٔ عمر worker تکمیل و CI سبز | batch محدود، حلقهٔ مدیریت‌شده، heartbeat occurrence و worker، ثبت پایدار process incarnation و ارزیابی lease؛ process supervisor و restart recovery هنوز باقی است |
+| O2 | scheduler daemon و worker pool محدود | O2-1 تا O2-6c تکمیل و CI سبز؛ O2-7 بازیابی مستقل مدیر و میزبان در انتظار | batch و حلقهٔ مدیریت‌شده، heartbeat و registry پایدار، coordinator بازیابی worker با قرارداد host adapter؛ adapter واقعی سیستم‌عامل، watchdog مستقل مدیر، backoff پایدار، تشخیص hung process و بازیابی چندمیزبانه/برق هنوز باقی است |
 | O3 | مدیر عملیات و supervisor مأموریت مستقل از session مغز | برنامه‌ریزی‌شده | mission lifecycle و durable supervisor هنوز پیاده‌سازی نشده |
 | O4 | مدیر مدل‌ها، quota/اعتبار، سلامت و failover | برنامه‌ریزی‌شده | registry، policy routing و provider health هنوز پیاده‌سازی نشده |
 | O5 | هماهنگ‌کنندهٔ آفلاین با دسترسی Local-only | برنامه‌ریزی‌شده | مدل محلی و محدودسازی ابزار/داده هنوز پیاده‌سازی نشده |

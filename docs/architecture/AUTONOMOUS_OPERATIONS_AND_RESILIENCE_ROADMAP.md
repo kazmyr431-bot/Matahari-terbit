@@ -251,3 +251,9 @@ Acceptance: OS-level observation confirms manager restart; duplicate restart is 
 - پذیرش ۲۰روزه نیازمند آزمون ترکیبی شبیه‌سازی‌شده و soak test واقعی است: توقف manager، خرابی guard، قطع شبکه/برق، میزبان خاموش، بازگشت میزبان، اعلان، بازیابی checkpoint، جلوگیری از تکرار side effect و رعایت استراحت زمان‌دار.
 
 **وضعیت:** نیازمندی/معیار پذیرش؛ O6 تا O10 همچنان برنامه‌ریزی‌شده‌اند و هیچ‌کدام صرفاً با این متن تکمیل‌شده محسوب نمی‌شوند.
+
+### O2-7b1 — cryptographic heartbeat authentication
+- Added `src/scheduler/watchdog-authentication.ts`: Ed25519 signing and verification for a versioned, identity-bound heartbeat envelope; fixed algorithm, random nonce, bounded validity, key ID and fail-closed key resolution.
+- Added `tests/watchdog-authentication.test.mjs` for valid/tampered signatures, key mismatch/revocation, rotation overlap, expiry, future issue time, malformed input and key-service outage.
+- Research/design: `docs/architecture/WATCHDOG_AUTHENTICATION_TRANSPORT.md` (IETF RFC 9421 and OWASP secret/key management guidance).
+- **Status: implemented in code, pending CI.** This is message authentication only. TLS/mTLS, Vault/OS-keystore provisioning, durable receiver integration, audit/notifications, independent guard processes and multi-host provisioning remain open. Signatures do not encrypt traffic; recovery remains unauthorized by heartbeat evidence alone.

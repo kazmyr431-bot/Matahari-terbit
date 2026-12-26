@@ -98,3 +98,22 @@ The body must make the current project specification available to every authoriz
 - OpenTelemetry: correlated logs, metrics and traces across workspace provisioning and execution.
 
 These are research references only. Select implementation technologies after a focused comparison of security, isolation strength, operational complexity, performance and cost.
+
+
+## Shared browser service
+- Central browser fleet for all authorized agents, with on-demand headless and visible sessions.
+- Profiles, cookies, storage, downloads and credentials remain isolated by agent/project; cross-agent session sharing is explicit, time-limited and audited.
+- Screenshots, traces, accessibility inspection, uploads/downloads and human handoff to the exact live session.
+
+## Virtual PC and realistic Android device lab
+- Desktop tier includes a full interactive virtual PC with GUI applications, browser, screen recording and snapshot/restore, not only a headless Linux container.
+- Android device lab provides selectable OS/API levels, screen sizes, density, locale, network and device profiles; supports install, launch, interaction, screenshots/video, logs, crash capture and automated tests.
+- Use physical devices for vendor-specific background restrictions, sensors, biometrics and behavior not faithfully represented by emulators.
+- Virtual devices are isolated by agent/project and managed by resource quotas.
+
+## Central Project Forge and Delivery Vault
+- A platform-level integration/release service separate from agent repositories.
+- It provisions templates, coordinates agent repositories, runs quality/security/license/accessibility/performance gates and stores immutable artifacts tied to source commit and test evidence.
+- Owner reviews the exact candidate build in virtual PC/browser and Android virtual device before release.
+- Finished projects are promoted to a searchable warehouse with versions, source, artifacts, reports, preview, provenance and rollback.
+- Promotion requires acceptance/test/review evidence; agent self-report is insufficient.

@@ -573,7 +573,7 @@
 |---|---|---|---|
 | O0 | قرارداد health، event/audit، وضعیت عملیاتی و policy decision | تکمیل‌شده (قرارداد پایه) | `src/operations/operational-contracts.ts` و `tests/operational-contracts.test.mjs`؛ تست قرارداد، typecheck و build در CI Push #194 و PR #195 روی `b38539554a753b692ce2a490aa7ec63c925e7c79` موفق. هنوز زیرساخت اجرایی health monitor/audit store/policy service محسوب نمی‌شود. |
 | O1 | settlement مالک‌مجاز برای reconciliation زیرگام ۵د-۳ | تکمیل‌شده (policy-scoped؛ CI سبز) | تطبیق terminal، مجوز scope مالک، audit اتمیک و آزمون رقابت؛ احراز هویت و route سرور هنوز خارج از دامنه است |
-| O2 | scheduler daemon و worker pool محدود | O2-1 تا O2-6c تکمیل و CI سبز؛ O2-7 بازیابی مستقل مدیر و میزبان در انتظار | batch و حلقهٔ مدیریت‌شده، heartbeat و registry پایدار، coordinator بازیابی worker با قرارداد host adapter؛ adapter واقعی سیستم‌عامل، watchdog مستقل مدیر، backoff پایدار، تشخیص hung process و بازیابی چندمیزبانه/برق هنوز باقی است |
+| O2 | scheduler daemon و worker pool محدود | O2-1 تا O2-6c و O2-7a (Linux systemd adapter) تکمیل و CI سبز؛ ادامهٔ O2-7 در انتظار | adapter واقعی systemd با allowlist، شناسهٔ invocation و ثبت سالم جایگزین پیاده‌سازی شده؛ watchdog مستقل، backoff پایدار، تشخیص hung process، adapterهای Windows/Android/container و بازیابی چندمیزبانه/برق باقی است. نصب و آزمون روی میزبان واقعی هنوز انجام نشده است. |
 | O3 | مدیر عملیات و supervisor مأموریت مستقل از session مغز | برنامه‌ریزی‌شده | mission lifecycle و durable supervisor هنوز پیاده‌سازی نشده |
 | O4 | مدیر مدل‌ها، quota/اعتبار، سلامت و failover | برنامه‌ریزی‌شده | registry، policy routing و provider health هنوز پیاده‌سازی نشده |
 | O5 | هماهنگ‌کنندهٔ آفلاین با دسترسی Local-only | برنامه‌ریزی‌شده | مدل محلی و محدودسازی ابزار/داده هنوز پیاده‌سازی نشده |
@@ -865,3 +865,43 @@
 - هیچ ابزار Hub نمی‌تواند مجوز سیستم‌عامل یا تأیید مالک را با prompt یا اختیار مدیر جایگزین کند.
 
 تمام این بخش نیازمندی معماری است؛ تا زمان کد، تست پذیرش و CI موفق، قابلیت پیاده‌سازی‌شده محسوب نمی‌شود.
+
+
+## ۳۶. پوشش کامل قابلیت‌های n8n در اپلیکیشن Android
+
+**هدف محصول تأییدشده:** اپلیکیشن Android با نام Toloou باید مجموعهٔ کامل قابلیت‌های کاربردی n8n را درون خود ارائه کند؛ نه صرفاً چند قابلیت منتخب و نه با نیاز به نصب جداگانهٔ n8n. این هدف شامل قابلیت‌های Community و قابلیت‌های پیشرفته/Enterprise است که باید به‌صورت مستقل و با بررسی مجوزها و معیارهای پذیرش پیاده‌سازی شوند.
+
+- تمام قابلیت‌های مدیریتی و عملیاتی باید از رابط Android طلوع قابل دسترسی باشند؛ اجرای سنگین workflow، صف و worker می‌تواند روی backend/میزبان امن انجام شود و لازم نیست همهٔ محاسبات روی گوشی اجرا شوند.
+- دامنهٔ پوشش شامل workflow editor و graph، فرم‌های موبایل‌پسند، node/integration catalog، triggerها، schedule، webhook، event/polling، کنترل جریان، loop/merge/wait/sub-workflow، expression و data mapping، فایل و binary data، credentials/OAuth، custom-node SDK، اجرای AI/agent، approval/human-in-the-loop، execution history/debug/retry/error workflow، queue/worker/concurrency، versioning/draft/publish/rollback، API، project/role/RBAC، environment/source control/Git، SSO/LDAP در صورت نیاز، external secrets، audit، log streaming، monitoring، backup/restore، CLI/admin operations و تنظیمات استقرار است.
+- تمام integrationها و nodeهای مرجع باید در یک ماتریس نسخه‌دار ثبت شوند؛ nodeها، credentialها و قابلیت‌های هر نسخه از هم تفکیک شوند و هیچ عدد تقریبی جای فهرست واقعی را نگیرد.
+- برای هر ردیف ماتریس: قابلیت n8n، نسخه/edition مرجع، رفتار مورد انتظار، تجربهٔ Android، runtime محل اجرا، وابستگی‌ها، ریسک/مجوز، وضعیت طلوع، تست پذیرش و شواهد CI ثبت شود.
+- هر قابلیت باید در اپ Android قابل پیکربندی، مشاهده و مدیریت باشد؛ اجرای remote باید شفاف و از طریق API داخلی نسخه‌دار انجام شود.
+- طلوع کد n8n را کپی یا fork نمی‌کند؛ از الگوهای عمومی مهندسی استفاده و پیاده‌سازی مستقل انجام می‌دهد. پیش از استفاده از هر dependency یا دارایی، مجوز همان جزء بررسی می‌شود.
+- «پوشش کامل» فقط وقتی اعلام می‌شود که ماتریس نسخه‌دار هیچ مورد پشتیبانی‌نشدهٔ پنهانی نداشته باشد و سناریوهای end-to-end روی Android و runtime واقعی موفق باشند.
+
+**وضعیت:** نیازمندی محصول ثبت‌شده؛ هنوز parity کامل با n8n پیاده‌سازی نشده است. مرجع و ترتیب کار در `docs/architecture/N8N_MOBILE_REFERENCE_AND_ROADMAP.md` است.
+
+## ۳۷. خودتوسعه‌گری خصوصی با هدف ۹۸٪ تغییرات بدون انتشار هسته
+
+- Toloou پروژه‌ای مستقل و خصوصی برای مالک است؛ مالک قصد انتشار عمومی یا عرضهٔ عمومی نسخه‌های نرم‌افزار را ندارد. هیچ مرحله‌ای نباید انتشار عمومی را پیش‌فرض بگیرد.
+- هدف معماری: حدود ۹۸٪ افزودن/تغییر قابلیت‌ها بدون انتشار نسخهٔ جدید هسته، از طریق Capability Hub، packageهای مستقل، APIهای پایدار و ماژول‌های رابط کاربری.
+- دامنهٔ هدف مسیر مستقل: مهارت و دستورالعمل، Connector و API، ابزار، workflow، عامل تخصصی، محیط آزمایش و ماژول مستقل UI؛ نصب/ارتقا/جایگزینی/غیرفعال‌سازی/حذف باید با dependency check، sandbox، contract/integration/security tests و rollback انجام شود.
+- هدف ۹۸٪ یک KPI است، نه تضمین؛ نسبت تغییراتی که بدون تغییر هسته و بدون cutover هسته انجام شده‌اند باید در بازهٔ زمانی و بر اساس طبقه‌بندی ریسک اندازه‌گیری شود.
+- دو محیط داخلی لازم است: **Stable/Production** برای ادامهٔ سرویس‌دهی و **Development/Staging** برای تغییر سورس، build، آزمایش، بازبینی مستقل و تست بازیابی. هر دو باید در یک lineage نسخه‌بندی‌شده باشند و از drift کنترل‌نشدهٔ دو fork جدا جلوگیری شود.
+- تغییرات کم‌خطر از مسیر Capability Hub فعال می‌شوند و نباید به release هسته وابسته باشند.
+- تغییرات پرخطر هسته/زیرساخت فقط در محیط Development ساخته و آزمایش شوند؛ پس از معیار پذیرش، بررسی مستقل، policy gate، backup و rollback، به‌صورت cutover داخلی و کنترل‌شده در محیط خصوصی مالک منتقل شوند.
+- انتقال داخلی به Stable انتشار عمومی نیست. تغییر policy root، هویت مالک، Secret Vault، audit integrity و emergency stop خارج از اختیار بسته‌های قابلیت باقی می‌ماند.
+
+**وضعیت:** نیازمندی و هدف معماری ثبت‌شده؛ موتور کامل self-evolution، دو محیط عملیاتی و KPI هنوز پیاده‌سازی نشده‌اند.
+
+## ۳۸. وضعیت اجرایی O2-7a — Linux systemd Worker Process Controller
+
+- [x] افزودن `SystemdWorkerProcessController` با allowlist صریح worker-to-unit و اجرای `systemctl` از طریق `execFile` بدون shell.
+- [x] تشخیص `running` فقط با unit بارگذاری‌شده، `ActiveState=active` و `MainPID>0`؛ تشخیص `not_running` فقط با unit بارگذاری‌شده، وضعیت inactive/failed و `MainPID=0`؛ حالت‌های دیگر unknown هستند.
+- [x] recovery با `systemctl start` به‌جای restart کور؛ بررسی InvocationID جدید و timeout محدود.
+- [x] استفاده از `INVOCATION_ID` سیستم‌عامل به‌عنوان worker incarnation؛ supervisor تا ثبت healthy lease جایگزین، incarnation قبلی را متوقف‌شده اعلام نمی‌کند.
+- [x] تست‌های adapter، allowlist، state classification، user manager، خطا و readiness handshake؛ ۱۱۸ تست دامنه، typecheck و build در CI موفق.
+- شواهد کد: commit `b16a24df8c03e0a456f22844957c996845f46a15`.
+- شواهد CI: Push run `51997361922` و PR run `51997364004` هر دو success.
+- محدودیت: تست‌ها command runner را mock می‌کنند؛ نصب unit و آزمون واقعی روی میزبان مالک انجام نشده است. Windows/Android/container adapter، watchdog مستقل، durable backoff، hung-process detection و multi-host recovery باقی‌اند.
+- سند طراحی: `docs/architecture/SYSTEMD_WORKER_PROCESS_CONTROLLER.md`.

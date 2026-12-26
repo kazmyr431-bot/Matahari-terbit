@@ -259,3 +259,9 @@ Acceptance: OS-level observation confirms manager restart; duplicate restart is 
 - **Status: implemented in code, pending CI.** This is message authentication only. TLS/mTLS, Vault/OS-keystore provisioning, durable receiver integration, audit/notifications, independent guard processes and multi-host provisioning remain open. Signatures do not encrypt traffic; recovery remains unauthorized by heartbeat evidence alone.
 
 **O2-7b1 verification:** commit `ceeb8f3e1a6cdfaedee2a28a196eeb0ecd02c1ad`; Push run #453 (`52005766000`) and PR run #454 (`52005770933`) both succeeded. Domain contract tests: 149 passed, 0 failed; TypeScript typecheck and production build passed. This verifies the Ed25519 signing/verification library and tests only; Vault/keystore, TLS/mTLS, receiver-to-SQLite integration, audit/notifications and running guard daemons remain unimplemented.
+
+### O2-7b2 — authenticated heartbeat ingress
+- Added `src/scheduler/watchdog-heartbeat-receiver.ts`: a single trusted application ingress verifies the Ed25519 envelope and key resolver result before deriving `authenticated: true`, then submits to the existing SQLite registry for registered topology/incarnation, freshness and monotonic sequence enforcement.
+- Added `tests/watchdog-heartbeat-receiver.test.mjs` for valid ingress, replay, tampering, unknown/revoked keys, unregistered identities, expiry, stale observations and registry failure.
+- Research and boundaries: `docs/architecture/WATCHDOG_AUTHENTICATED_INGRESS.md` (IETF RFC 9421, OWASP Secrets Management, HashiCorp Vault AppRole guidance).
+- **Status: implementation committed, CI pending.** Not a network listener; TLS/mTLS, Vault/OS-keystore provisioning, atomic security audit ledger, guard daemons and multi-host recovery remain open. Verified heartbeat is observation only, not restart authority.

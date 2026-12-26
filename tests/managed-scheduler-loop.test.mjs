@@ -1,14 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  startManagedSchedulerLoop,
-  type ManagedSchedulerLoopOptions,
-} from "../src/scheduler/managed-scheduler-loop.ts";
+import { startManagedSchedulerLoop } from "../src/scheduler/managed-scheduler-loop.ts";
 
 function options(overrides: Partial<ManagedSchedulerLoopOptions> = {}): ManagedSchedulerLoopOptions {
   return {
-    schedulerStore: {} as ManagedSchedulerLoopOptions["schedulerStore"],
-    executionStore: {} as ManagedSchedulerLoopOptions["executionStore"],
+    schedulerStore: {},
+    executionStore: {},
     workerId: "loop-test",
     concurrency: 1,
     leaseMs: 1_000,

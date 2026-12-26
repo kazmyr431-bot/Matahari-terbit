@@ -90,7 +90,7 @@
 |---|---|---|---|
 | O0 | قراردادهای نسخه‌دار health، event/audit، وضعیت عملیاتی و policy decision | قراردادهای TypeScript و تست‌های امنیتی/انتقال حالت پیاده‌سازی شدند؛ CI Push #194 و PR #195 سبز روی `b38539554a753b692ce2a490aa7ec63c925e7c79` | تکمیل‌شده (قرارداد پایه؛ نه سرویس‌های اجرایی) |
 | O1 | تکمیل reconciliation مجاز occurrence در ۵د-۳ | settlement فقط برای نتیجهٔ terminal تطبیق‌یافته، policy scope مالک، audit اتمیک و concurrency test | تکمیل‌شده (policy-scoped؛ CI سبز) |
-| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، restart recovery و عدم replay مبهم | O2-1 تکمیل و CI سبز؛ O2-2 حلقهٔ ترتیبی و توقف graceful پیاده‌سازی شده، منتظر CI |
+| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، restart recovery و عدم replay مبهم | O2-1 تکمیل و CI سبز؛ O2-2 حلقهٔ ترتیبی و توقف graceful تکمیل و CI سبز |
 | O3 | مدیر عملیات مستقل از session مغز | mission supervisor، durable queue، checkpoint، timeout و بازیابی مأموریت | برنامه‌ریزی‌شده |
 | O4 | مدیر مدل‌ها و مسیریابی/failover | quota/health/latency/cost، privacy policy، circuit breaker و تست قطع provider | برنامه‌ریزی‌شده |
 | O5 | هماهنگ‌کنندهٔ آفلاین | مدل محلی از پیش آماده، محدودیت Local-only، تست قطع کامل اینترنت | برنامه‌ریزی‌شده |
@@ -133,5 +133,5 @@
 ## جزئیات زیرگام‌های O2
 
 - **O2-1 — batch محدود:** `runSchedulerWorkerPoolTick` claimها را تا سقف concurrency می‌گیرد و از dispatcher پایدار استفاده می‌کند؛ یک فراخوانی یک‌باره است و daemon نیست. تکمیل و CI-تأییدشده روی commit `d669700e729d350f1af7890811cec19a8a1c5748` (Push #216 و PR #217).
-- **O2-2 — حلقهٔ lifecycle-managed:** `startManagedSchedulerLoop` نخستین tick را اجرا می‌کند، tickها را بدون هم‌پوشانی و با فاصله پس از پایان هر tick زمان‌بندی می‌کند، خطای گذرا را گزارش می‌دهد و در `stop()` زمان‌بندی بعدی را متوقف کرده و منتظر tick جاری می‌ماند. در انتظار CI.
+- **O2-2 — حلقهٔ lifecycle-managed (تکمیل و CI-تأییدشده):** `startManagedSchedulerLoop` نخستین tick را اجرا می‌کند، tickها را بدون هم‌پوشانی و با فاصله پس از پایان هر tick زمان‌بندی می‌کند، خطای گذرا را گزارش می‌دهد و در `stop()` زمان‌بندی بعدی را متوقف کرده و منتظر tick جاری می‌ماند. Domain tests، typecheck و build در Push #228 و PR #229 روی commit `7058d35ea92af45c136bb0c2f88532e157bfee40` موفق شدند.
 - مرز O2-2: لغو اجباری handler یا side effect انجام نمی‌دهد؛ توقف آن graceful است. heartbeat، backpressure سراسری، supervisor فرایند و بازیابی پس از restart هنوز زیرگام‌های بعدی‌اند.

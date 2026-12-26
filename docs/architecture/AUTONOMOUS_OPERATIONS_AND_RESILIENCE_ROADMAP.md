@@ -222,7 +222,7 @@
 
 Goal: make the Operations Manager recoverable during long owner absences, with a 20-day unattended availability target. O2-7 is a multi-part stage; completion of one adapter does not mean the whole watchdog/recovery capability is complete.
 
-1. **O2-7a — Linux systemd worker adapter (implemented; CI-verified):** allowlisted service mapping, OS-level state inspection, safe start-only recovery, systemd invocation identity and healthy replacement registration handshake. Design: `docs/architecture/SYSTEMD_WORKER_PROCESS_CONTROLLER.md`. Commit `b16a24df8c03e0a456f22844957c996845f46a15`; Push #357 and PR #358 (both success; 118 domain tests, typecheck and production build).
+1. **O2-7a — Linux systemd worker adapter (implemented; CI-verified):** allowlisted service mapping, OS-level state inspection, safe start-only recovery, systemd invocation identity and healthy replacement registration handshake. Design: `docs/architecture/SYSTEMD_WORKER_PROCESS_CONTROLLER.md`. Commit `b16a24df8c03e0a456f22844957c996845f46a15`; Push run ID `51997361922` and PR run ID `51997364004` (both success; 118 domain tests, typecheck and production build).
 2. **O2-7b — independent watchdog protocol and failure-domain topology (planned):** watchdogs must not run only inside the manager process; define independent host/account/network/power boundaries and owner-rest behavior.
 3. **O2-7c — durable restart policy (planned):** exponential backoff/jitter, restart budget, persisted cooldown and crash-loop quarantine.
 4. **O2-7d — additional host adapters (planned):** Windows Service Control Manager, Android companion/service lifecycle and supported container orchestrators. Each adapter needs its own reference comparison and platform-specific tests.

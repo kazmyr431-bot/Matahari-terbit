@@ -265,3 +265,14 @@ Acceptance: OS-level observation confirms manager restart; duplicate restart is 
 - Added `tests/watchdog-heartbeat-receiver.test.mjs` for valid ingress, replay, tampering, unknown/revoked keys, unregistered identities, expiry, stale observations and registry failure.
 - Research and boundaries: `docs/architecture/WATCHDOG_AUTHENTICATED_INGRESS.md` (IETF RFC 9421, OWASP Secrets Management, HashiCorp Vault AppRole guidance).
 - **Status: implementation committed, CI pending.** Not a network listener; TLS/mTLS, Vault/OS-keystore provisioning, atomic security audit ledger, guard daemons and multi-host recovery remain open. Verified heartbeat is observation only, not restart authority.
+
+
+### O2-7b3 — atomic accepted-heartbeat security audit
+
+The authenticated heartbeat receiver now supplies an audit event identity and the verified key ID/nonce to the SQLite registry. The registry writes the accepted heartbeat and its audit row inside the same transaction; any audit constraint/write failure rolls the heartbeat and sequence watermark back. Schema version 1 migrates transactionally to version 2 without discarding topology or heartbeat state.
+
+The audit record stores only safe correlation metadata and a SHA-256 digest of the nonce; it never stores the raw nonce, signature envelope or key material. Reads are bounded to 1,000 rows. Only authenticated accepted heartbeats are persisted in this ledger. Rejected authentication attempts remain outside this durable table until a separate bounded/rate-limited sink is implemented, to avoid unauthenticated write amplification.
+
+**Status:** implementation committed; CI verification pending. The append-only event table has no retention/archival or tamper-evident export policy yet, so disk budgeting and lifecycle controls remain required before high-volume deployment. This step does not deploy TLS/mTLS, Vault/OS-keystore, guard daemons, cross-host recovery or the 20-day operational target.
+
+Design references: SQLite transaction and atomic-commit documentation; OWASP Logging Cheat Sheet. Full detail: `docs/architecture/WATCHDOG_AUTHENTICATED_INGRESS.md`.

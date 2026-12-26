@@ -636,6 +636,6 @@
 - [x] تفکیک `claimed` به نامزد بازیابی از مسیر claim اتمیک و `dispatching` به نامزد reconciliation؛ هیچ replay یا تغییری در این تابع انجام نمی‌شود.
 - [x] اعتبارسنجی timestampهای canonical UTC، وضعیت فعال و منقضی‌شدن واقعی lease.
 - [x] آزمون‌های واحد برای دو مسیر، عدم تغییر ورودی و رد ورودی نامعتبر.
-- [ ] Domain tests، typecheck، build و CI Push/PR در انتظار تأیید هستند.
+- [x] Domain contract tests، TypeScript typecheck و production build در هر دو CI Push #270 و PR #271 روی commit `2c1b7d06d0a29b6853d3c0f6e14d0f62bb1f5369` موفق شدند؛ O2-4b تکمیل و CI تأییدشده است.
 - محدودیت: این ارزیابی snapshot-based است؛ هر اقدام بعدی باید در store با شرط اتمیک و دادهٔ تازه بازاعتبارسنجی شود. نامزد بودن claimed تضمین نمی‌کند worker واقعاً مرده است.
 

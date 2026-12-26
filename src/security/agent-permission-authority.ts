@@ -176,7 +176,7 @@ export class SqliteAgentAuthorityStore {
     return this.read(owner.ownerId, agentId);
   }
   create(owner: VerifiedOwnerContext, profile: AgentAuthorityProfile, occurredAt: string): StoredAgentAuthority {
-    this.assertOpen(); requireOwner(owner); validateTimestamp(occurredAt, "occurredAt"); validateProfile(profile);
+    this.assertOpen(); requireOwner(owner); validTimestamp(occurredAt, "occurredAt"); validateProfile(profile);
     const snapshot = clone({ ...profile, version: 1 });
     return this.db.transaction(() => {
       const exists = this.read(owner.ownerId, snapshot.agentId);
@@ -188,14 +188,14 @@ export class SqliteAgentAuthorityStore {
     }).immediate();
   }
   setAccessPercent(owner: VerifiedOwnerContext, agentId: string, percent: number, expectedRevision: number, occurredAt: string): StoredAgentAuthority {
-    this.assertOpen(); requireOwner(owner); validateTimestamp(occurredAt, "occurredAt");
+    this.assertOpen(); requireOwner(owner); validTimestamp(occurredAt, "occurredAt");
     const level = accessLevelForPercent(percent);
     return this.mutate(owner, agentId, expectedRevision, occurredAt, "authority.changed", { accessPercent: percent }, profile => {
       profile.accessPercent = percent; profile.accessLevel = level;
     });
   }
   grant(owner: VerifiedOwnerContext, agentId: string, grant: AgentPermissionGrant, expectedRevision: number, occurredAt: string): StoredAgentAuthority {
-    this.assertOpen(); requireOwner(owner); validateTimestamp(occurredAt, "occurredAt");
+    this.assertOpen(); requireOwner(owner); validTimestamp(occurredAt, "occurredAt");
     if (!grant || typeof grant !== "object" || grant.grantedBy !== "owner" || !nonEmpty(grant.resourceId)
       || !validTimestamp(grant.grantedAt) || (grant.expiresAt !== undefined && (!validTimestamp(grant.expiresAt) || Date.parse(grant.expiresAt) <= Date.parse(grant.grantedAt)))) {
       throw new TypeError("Owner permission grant is invalid.");
@@ -210,14 +210,14 @@ export class SqliteAgentAuthorityStore {
     });
   }
   revoke(owner: VerifiedOwnerContext, agentId: string, permission: AgentPermission, resourceId: string, expectedRevision: number, occurredAt: string): StoredAgentAuthority {
-    this.assertOpen(); requireOwner(owner); validateTimestamp(occurredAt, "occurredAt");
+    this.assertOpen(); requireOwner(owner); validTimestamp(occurredAt, "occurredAt");
     if (!nonEmpty(resourceId)) throw new TypeError("resourceId is required.");
     return this.mutate(owner, agentId, expectedRevision, occurredAt, "permission.revoked", { permission, resourceId }, profile => {
       profile.grants = profile.grants.filter(item => !(item.permission === permission && item.resourceId === resourceId));
     });
   }
   setDenied(owner: VerifiedOwnerContext, agentId: string, permission: AgentPermission, denied: boolean, expectedRevision: number, occurredAt: string): StoredAgentAuthority {
-    this.assertOpen(); requireOwner(owner); validateTimestamp(occurredAt, "occurredAt");
+    this.assertOpen(); requireOwner(owner); validTimestamp(occurredAt, "occurredAt");
     return this.mutate(owner, agentId, expectedRevision, occurredAt, denied ? "permission.denied" : "permission.undenied", { permission }, profile => {
       profile.deniedPermissions = denied
         ? [...new Set([...profile.deniedPermissions, permission])]

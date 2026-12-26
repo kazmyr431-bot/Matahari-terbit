@@ -620,3 +620,12 @@
 - [x] خطای موقت heartbeat به‌تنهایی اجرای workflow را لغو نمی‌کند.
 - [x] Domain tests، TypeScript typecheck و production build در CI Push #246 و PR #247 روی commit `e9bc628229bef67a1a3d723dbb56e7e1542ecbb8` موفق شدند؛ O2-3c تکمیل و CI تأییدشده است.
 - محدودیت: handler غیرهمکار یا side effect خارجی به‌زور متوقف نمی‌شود؛ supervisor، تشخیص worker مرده و recovery پس از crash هنوز باقی‌اند.
+
+
+## زیرگام O2-4a — فهرست‌برداری فقط‌خواندنی leaseهای منقضی
+
+- [x] قرارداد listExpiredOccurrences برای مشاهدهٔ occurrenceهای فعال با lease منقضی‌شده تعریف شد.
+- [x] پیاده‌سازی SQLite فقط وضعیت‌های claimed و dispatching را با ترتیب انقضای lease و سقف تعداد برمی‌گرداند.
+- [x] این مسیر صرفاً مشاهده‌ای است و هیچ occurrence را reclaim، settle یا quarantine نمی‌کند.
+- [ ] آزمون‌های Domain، typecheck، build و CI Push/PR در انتظار تأیید هستند.
+- محدودیت: انقضای lease به‌تنهایی مرگ قطعی worker یا توقف اجرای خارجی را اثبات نمی‌کند؛ این API فقط ورودی مشاهده‌ای برای supervisor آینده است.

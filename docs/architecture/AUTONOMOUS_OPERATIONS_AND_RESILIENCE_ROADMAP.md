@@ -127,7 +127,7 @@
 - زیرگام‌های scheduler تا ۵د-۲ دارای کد و CI موفق روی commit `739b915fa1b20e2233ef765dde84b4c52da21a04` هستند.
 - O0 قرارداد پایه در `src/operations/operational-contracts.ts` و `tests/operational-contracts.test.mjs` پیاده‌سازی شده؛ Domain contract tests، TypeScript typecheck و production build در هر دو CI Push #194 و PR #195 روی commit `b38539554a753b692ce2a490aa7ec63c925e7c79` موفق‌اند. این milestone به معنی وجود health monitor، audit persistence یا policy service اجرایی نیست.
 - ۵د-۳ settlement policy-scoped پیاده‌سازی و در CI تأیید شده است: فقط execution نهایی با project/workflow/version/idempotency/input منطبق پذیرفته می‌شود؛ policy scope مالک بررسی و تغییر وضعیت + audit در یک تراکنش اتمیک ثبت می‌شوند. این milestone احراز هویت، endpoint سرور یا اتصال claimهای واقعی حساب مالک را فراهم نمی‌کند؛ فراخوان باید از مسیر سرور مورداعتماد و پس از احراز هویت انجام شود.
-- O2-1 batch محدود، O2-2 حلقهٔ مدیریت‌شده و O2-3 تمدید lease/heartbeat دوره‌ای worker pool پیاده‌سازی و CI-تأیید شده‌اند؛ process supervisor، تشخیص قطعی worker مرده، backpressure سراسری و بازیابی پس از restart هنوز باقی‌اند. supervisor مأموریت، مدیر مدل‌ها، هماهنگ‌کنندهٔ آفلاین، دو نگهبان، Wake Controller و تعمیرکار نیز هنوز قابلیت اجرایی تکمیل‌شده نیستند.
+- O2-1 batch محدود، O2-2 حلقهٔ مدیریت‌شده و O2-3 شامل primitive تمدید lease، heartbeat دوره‌ای و لغو cooperative هنگام رد قطعی تمدید، پیاده‌سازی و در CI تأیید شده‌اند؛ process supervisor، تشخیص قطعی worker مرده، backpressure سراسری و بازیابی پس از restart هنوز باقی‌اند. supervisor مأموریت، مدیر مدل‌ها، هماهنگ‌کنندهٔ آفلاین، دو نگهبان، Wake Controller و تعمیرکار نیز هنوز قابلیت اجرایی تکمیل‌شده نیستند.
 
 
 ## جزئیات زیرگام‌های O2
@@ -142,5 +142,5 @@
 - مرز O2-3b: heartbeat فقط تا زمانی که tick و dispatch زنده‌اند اجرا می‌شود؛ هنوز process supervisor، تشخیص قطعی مرگ worker، backpressure سراسری، restart recovery و هماهنگی چندمیزبانه وجود ندارد. شکست heartbeat به معنی توقف اجباری handler نیست؛ نتیجهٔ نامعلوم همچنان تابع قواعد quarantine و reconciliation است.
 
 
-- **O2-3c — واکنش به رد قطعی تمدید lease (پیاده‌سازی‌شده؛ CI در انتظار):** خطای `SchedulerStoreConflictError` از خطای موقت ذخیره‌سازی تفکیک می‌شود. رد قطعی تمدید، `AbortSignal` را به durable dispatcher و handlerهای workflow منتقل می‌کند تا اجرای cooperative متوقف و وضعیت اجرای آن `cancelled` ثبت شود؛ خطای موقت فقط گزارش می‌شود و به‌تنهایی موجب لغو کار نمی‌شود.
-- مرز O2-3c: لغو فقط cooperative است؛ handler یا side effect خارجی که به AbortSignal واکنش نشان ندهد، به‌زور متوقف نمی‌شود. نتیجهٔ مبهم همچنان نیازمند reconciliation است؛ heartbeat به‌تنهایی process supervisor یا بازیابی پس از crash نیست.
+- **O2-3c — واکنش به رد قطعی تمدید lease (تکمیل و CI تأییدشده):** خطای `SchedulerStoreConflictError` از خطای موقت ذخیره‌سازی تفکیک می‌شود. رد قطعی تمدید، `AbortSignal` را به durable dispatcher و handlerهای workflow منتقل می‌کند تا اجرای cooperative متوقف و وضعیت اجرای آن `cancelled` ثبت شود؛ خطای موقت فقط گزارش می‌شود و به‌تنهایی موجب لغو کار نمی‌شود.
+- مرز O2-3c: لغو فقط cooperative است؛ handler یا side effect خارجی که به AbortSignal واکنش نشان ندهد، به‌زور متوقف نمی‌شود. نتیجهٔ مبهم همچنان نیازمند reconciliation است؛ heartbeat به‌تنهایی process supervisor یا بازیابی پس از crash نیست. Domain tests، TypeScript typecheck و production build در Push #246 و PR #247 روی commit `e9bc628229bef67a1a3d723dbb56e7e1542ecbb8` موفق شدند.

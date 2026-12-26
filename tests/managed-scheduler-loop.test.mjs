@@ -120,3 +120,30 @@ test("managed loop registers a process incarnation, heartbeats while idle and re
   assert.equal(loop.getState(), "stopped");
   assert.ok(ticks >= 1);
 });
+
+test("managed loop uses the systemd invocation ID as its durable process incarnation", async () => {
+  const previous = process.env.INVOCATION_ID;
+  process.env.INVOCATION_ID = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+  const calls = [];
+  const workerRegistry = {
+    async registerWorker(input) { calls.push(["register", input]); },
+    async heartbeatWorker(input) { calls.push(["heartbeat", input]); },
+    async transitionWorker(input) { calls.push(["transition", input]); },
+    async listWorkers() { return []; },
+  };
+  try {
+    const loop = startManagedSchedulerLoop(options({
+      workerRegistry,
+      workerLeaseMs: 1_000,
+      workerHeartbeatIntervalMs: 100,
+      intervalMs: 100,
+    }));
+    await waitFor(() => calls.some(([kind]) => kind === "register"));
+    assert.equal(loop.getWorkerInstanceId(), "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+    assert.equal(calls[0][1].instanceId, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+    await loop.stop();
+  } finally {
+    if (previous === undefined) delete process.env.INVOCATION_ID;
+    else process.env.INVOCATION_ID = previous;
+  }
+});

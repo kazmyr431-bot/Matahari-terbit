@@ -264,6 +264,7 @@
 ### دفاع خودکار
 - تشخیص تلاش ورود غیرعادی، brute force، سوءاستفاده از API و الگوهای حمله.
 - rate limiting، محدودسازی نشست، مسدودسازی موقت مبتنی بر شواهد و جداسازی سرویس.
+- ثبت تجمیعی و با cardinality ثابت برای شکست‌های احراز هویت و ردهای ورودی؛ بدون ذخیرهٔ payload/credential و با سقف نرخ و حافظه.
 - حفاظت از حساب‌های واقعی در برابر قفل‌شدن ناشی از هشدار اشتباه.
 - جمع‌آوری شواهد، ثبت رخداد و بازیابی کنترل‌شده.
 
@@ -1023,16 +1024,16 @@
 ### O2-7b follow-up — cryptographic heartbeat authentication (partial implementation)
 - Added an Ed25519 signed-heartbeat envelope with fixed algorithm, identity-bound payload, key ID, random nonce, bounded issue/expiry window and fail-closed verification: `src/scheduler/watchdog-authentication.ts`.
 - Added cryptographic tests for valid signatures, tampering, wrong/revoked keys, bounded key-rotation overlap, expiry/future timestamps, malformed messages and key-service outage: `tests/watchdog-authentication.test.mjs`.
-- Status: code and tests committed; **not yet CI-verified**. The key resolver is an integration boundary only; no Vault/OS-keystore provisioning, TLS/mTLS transport, receiver-to-SQLite transaction, audit event integration or running guard daemon is implemented. This slice does not authorize recovery and does not establish 20-day availability.
+- Status: implemented and CI-verified on commit `ceeb8f3e1a6cdfaedee2a28a196eeb0ecd02c1ad` (Push `52005766000`, PR `52005770933`). The key resolver remains an integration boundary only; no Vault/OS-keystore provisioning, TLS/mTLS transport or running guard daemon is implemented. This slice does not authorize recovery and does not establish 20-day availability.
 - Research and security limits: `docs/architecture/WATCHDOG_AUTHENTICATION_TRANSPORT.md`.
 
 **CI evidence for O2-7b1:** commit `ceeb8f3e1a6cdfaedee2a28a196eeb0ecd02c1ad`; Push run #453 (`52005766000`) and PR run #454 (`52005770933`) both succeeded. The full domain suite reports 149 tests with 149 passing; TypeScript typecheck and production build passed. This verifies only the signed-envelope library/tests, not transport deployment or guard runtime.
 
-### O2-7b2 — authenticated heartbeat ingress (implementation pending CI)
+### O2-7b2 — authenticated heartbeat ingress (CI-verified)
 - Added `src/scheduler/watchdog-heartbeat-receiver.ts` as the trusted ingress boundary: verifies Ed25519 envelopes first, derives the internal authenticated heartbeat flag only after verification, then submits it to the existing durable SQLite registry for registered identity, freshness and monotonic sequence checks.
 - Added `tests/watchdog-heartbeat-receiver.test.mjs` covering accepted signed ingress, replay, tampering, unknown/revoked key, unregistered identity, expiry, stale data and registry outage.
 - Design/research/limitations: `docs/architecture/WATCHDOG_AUTHENTICATED_INGRESS.md`.
-- Status: code and tests committed; CI verification pending. This is not a network listener or deployed TLS/mTLS. No Vault/OS-keystore, durable security audit ledger, real guard daemons or recovery authority are included. The existing SQLite sequence watermark remains the replay fence; heartbeat evidence never authorizes recovery.
+- Status: implemented and CI-verified with O2-7b3 code/test commit `b8678cc256cb3ce0cb50472696c9478bf3e33b6c` (Push `52007722555`, PR `52007726292`). This is not a network listener or deployed TLS/mTLS. Vault/OS-keystore, real guard daemons and recovery authority remain absent. The SQLite sequence watermark remains the replay fence; heartbeat evidence never authorizes recovery.
 
 
 ### O2-7b3 — atomic accepted-heartbeat security audit
@@ -1043,3 +1044,11 @@
 - Authentication failures and rejected registry attempts are intentionally excluded from this durable table until a separate rate-limited sink exists; otherwise unauthenticated requests could cause persistent write amplification.
 - **Status: implemented and CI-verified.** Code/test commit `b8678cc256cb3ce0cb50472696c9478bf3e33b6c` passed Push run `52007722555` and PR run `52007726292`; final documentation head `98bed48b4dfd0182d683fc94289d3008344dc410` also passed Push run `52007785385` and PR run `52007788516`. Domain contract tests: 159 passed, 0 failed; TypeScript typecheck and production build passed. Accepted-event storage is append-only and currently has no retention/archival policy; disk budgeting, tamper-evident export and high-volume rate controls remain deployment blockers. This does not deploy TLS/mTLS, Vault/keystore, guard daemons or recovery.
 - Research: SQLite transaction/atomic commit documentation and OWASP Logging Cheat Sheet; design recorded in `docs/architecture/WATCHDOG_AUTHENTICATED_INGRESS.md`.
+
+
+### O2-7b4 — bounded watchdog ingress failure telemetry
+- Added `src/scheduler/watchdog-ingress-telemetry.ts`: fixed allowlisted failure categories, in-memory aggregate counters, per-category event caps per time window, bounded suppression counters and a fixed-size snapshot. No attacker-controlled identity, payload, nonce, signature or key material is retained.
+- Integrated optional telemetry into `WatchdogHeartbeatReceiver` for signature failures and registry rejections. Telemetry exceptions are swallowed so monitoring cannot change fail-closed ingress behavior.
+- Tests: `tests/watchdog-ingress-telemetry.test.mjs` covers category/cardinality bounds, per-window caps, rollover, validation, receiver integration and telemetry failure isolation.
+- **Status: code and tests committed; CI verification pending.** This is volatile process-local telemetry, not a durable audit log, and does not rate-limit network requests or cryptographic verification. Production wiring, ingress-level request limits, durable export/retention and alerting remain separate work.
+- Research: OWASP Logging Cheat Sheet, OWASP Denial of Service Cheat Sheet and NIST SP 800-92. Full design and boundaries: `docs/architecture/WATCHDOG_AUTHENTICATED_INGRESS.md`.

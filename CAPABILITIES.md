@@ -1025,3 +1025,5 @@
 - Added cryptographic tests for valid signatures, tampering, wrong/revoked keys, bounded key-rotation overlap, expiry/future timestamps, malformed messages and key-service outage: `tests/watchdog-authentication.test.mjs`.
 - Status: code and tests committed; **not yet CI-verified**. The key resolver is an integration boundary only; no Vault/OS-keystore provisioning, TLS/mTLS transport, receiver-to-SQLite transaction, audit event integration or running guard daemon is implemented. This slice does not authorize recovery and does not establish 20-day availability.
 - Research and security limits: `docs/architecture/WATCHDOG_AUTHENTICATION_TRANSPORT.md`.
+
+**CI evidence for O2-7b1:** commit `ceeb8f3e1a6cdfaedee2a28a196eeb0ecd02c1ad`; Push run #453 (`52005766000`) and PR run #454 (`52005770933`) both succeeded. The full domain suite reports 149 tests with 149 passing; TypeScript typecheck and production build passed. This verifies only the signed-envelope library/tests, not transport deployment or guard runtime.

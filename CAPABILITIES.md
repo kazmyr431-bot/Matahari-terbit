@@ -1027,3 +1027,9 @@
 - Research and security limits: `docs/architecture/WATCHDOG_AUTHENTICATION_TRANSPORT.md`.
 
 **CI evidence for O2-7b1:** commit `ceeb8f3e1a6cdfaedee2a28a196eeb0ecd02c1ad`; Push run #453 (`52005766000`) and PR run #454 (`52005770933`) both succeeded. The full domain suite reports 149 tests with 149 passing; TypeScript typecheck and production build passed. This verifies only the signed-envelope library/tests, not transport deployment or guard runtime.
+
+### O2-7b2 — authenticated heartbeat ingress (implementation pending CI)
+- Added `src/scheduler/watchdog-heartbeat-receiver.ts` as the trusted ingress boundary: verifies Ed25519 envelopes first, derives the internal authenticated heartbeat flag only after verification, then submits it to the existing durable SQLite registry for registered identity, freshness and monotonic sequence checks.
+- Added `tests/watchdog-heartbeat-receiver.test.mjs` covering accepted signed ingress, replay, tampering, unknown/revoked key, unregistered identity, expiry, stale data and registry outage.
+- Design/research/limitations: `docs/architecture/WATCHDOG_AUTHENTICATED_INGRESS.md`.
+- Status: code and tests committed; CI verification pending. This is not a network listener or deployed TLS/mTLS. No Vault/OS-keystore, durable security audit ledger, real guard daemons or recovery authority are included. The existing SQLite sequence watermark remains the replay fence; heartbeat evidence never authorizes recovery.

@@ -41,7 +41,8 @@ function nonEmpty(value: unknown): value is string {
 }
 function isAgentPermission(value: unknown): value is AgentPermission {
   return typeof value === "string" && (AGENT_PERMISSIONS as readonly string[]).includes(value);
-}\nfunction validTimestamp(value: unknown): value is string {
+}
+function validTimestamp(value: unknown): value is string {
   return typeof value === "string" && Number.isFinite(Date.parse(value))
     && new Date(Date.parse(value)).toISOString() === value;
 }

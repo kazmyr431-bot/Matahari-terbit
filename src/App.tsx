@@ -49,7 +49,7 @@ export default function App() {
       {menuOpen && <button className="mobile-scrim" aria-label={t("header.menu")} onClick={() => setMenuOpen(false)} />}
       <aside id="primary-navigation" className={`sidebar ${menuOpen ? "sidebar-open" : ""}`}>
         <div className="brand-row">
-          <div className="brand-symbol" aria-hidden="true">ط</div>
+          <div className="brand-symbol" aria-hidden="true">T</div>
           <div className="brand-copy">
             <strong>{t("brand")}</strong>
             <span>{t("brandSubtitle")}</span>
@@ -116,7 +116,7 @@ export default function App() {
                   <p className="welcome-subtitle">{t("welcomeSubtitle")}</p>
                 </div>
                 <div className="welcome-decoration" aria-hidden="true">
-                  <span className="decoration-core">ط</span>
+                  <span className="decoration-core">T</span>
                   <span className="decoration-ring ring-one" />
                   <span className="decoration-ring ring-two" />
                 </div>

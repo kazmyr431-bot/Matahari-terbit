@@ -142,3 +142,13 @@
 ## وضعیت این طراحی
 
 این بخش نیازمندی و تصمیم معماری است، نه قابلیت اجرایی. اجرای چندروزه، durable scheduler/queue، مدل آفلاین، data gate، Agent Manager، ورود کلید مالک و failover تا پیاده‌سازی و آزمون end-to-end در وضعیت «در انتظار» باقی می‌مانند.
+
+## Per-agent permission profiles and high-autonomy device access
+
+Every agent has an independent owner-controlled access profile from Minimal through Limited, Standard, Expanded, Autonomous and Owner-delegated. The owner can grant or deny individual capabilities per project/resource, set expiry and inspect the effective permission and reason. New agents default to Minimal; explicit denies override profile defaults and grants. The broadest level means high autonomy inside delegated scopes, not root authority over the owner, policy engine, secrets, audit ledger or emergency stop.
+
+Authorization is checked at every tool, data, browser, connector and device boundary using trusted runtime identity, agent/project/resource scope, explicit grants/denies, expiry, risk and platform state. Models cannot grant themselves access or approve their own sensitive actions. Phone scopes are separate (contacts, messages, calls, media, camera, microphone, location, notifications and settings). An Android package permission is only a prerequisite; each agent also needs a matching Toloou grant. Sensitive side effects require exact request-bound approval or an owner-configured bounded standing delegation.
+
+The Android app should maximize supported background reliability with durable missions/checkpoints, WorkManager and eligible foreground services, and resume/reconcile after allowed interruptions. It must not bypass force-stop, OS/user termination, permission revocation, required notifications or device power state. A separate always-on host is required for continuity while the phone is powered off or unavailable. The owner and OS retain the ability to stop the app and revoke access.
+
+Implementation slice: src/security/agent-permissions.ts and tests/agent-permissions.test.mjs; full architecture and acceptance criteria: docs/architecture/AGENT_PERMISSION_MODEL.md. This first slice is an in-memory deterministic policy engine; persistence, owner UI, authenticated grant issuance, audit integration and Android native enforcement remain unimplemented.

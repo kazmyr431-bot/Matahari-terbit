@@ -72,6 +72,11 @@ export interface RenewOccurrenceLeaseOptions {
   leaseMs: number;
 }
 
+export interface ListExpiredOccurrencesOptions {
+  now: string;
+  limit?: number;
+}
+
 export interface RecordOccurrenceExecutionOptions {
   occurrenceId: string;
   workerId: string;
@@ -111,6 +116,8 @@ export interface SchedulerStore {
   claimDueOccurrences(options: ClaimDueOccurrencesOptions): Promise<SchedulerOccurrence[]>;
   beginOccurrenceDispatch(options: BeginOccurrenceDispatchOptions): Promise<SchedulerOccurrence>;
   renewOccurrenceLease(options: RenewOccurrenceLeaseOptions): Promise<SchedulerOccurrence>;
+  /** Read-only inventory of expired active leases; it never reclaims or settles work. */
+  listExpiredOccurrences(options: ListExpiredOccurrencesOptions): Promise<SchedulerOccurrence[]>;
   recordOccurrenceExecution(options: RecordOccurrenceExecutionOptions): Promise<SchedulerOccurrence>;
   settleOccurrence(options: SettleOccurrenceOptions): Promise<SchedulerOccurrence>;
   settleReconciledOccurrence(options: { occurrenceId: string; execution: StoredExecution; settledAt: string; policyRequest: PolicyActionRequest; auditEvent: OperationalAuditEvent }): Promise<{ occurrence: SchedulerOccurrence; auditEvent: OperationalAuditEvent }>;

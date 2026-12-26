@@ -64,3 +64,11 @@ Per agent: current level; effective permissions; project/resource scope; device 
 - Android Developers, Background tasks: use supported background-work APIs and respect execution limits. https://developer.android.com/develop/background-work/background-tasks
 
 These sources inform trust boundaries and test criteria; no source code or UI is copied.
+
+
+## CI evidence
+Implementation commit e0028de062f60f0da3b3ee7e8ecc8420effe654f passed:
+- Push run 52017857914: success; 184 domain tests passed, 0 failed; TypeScript typecheck and production build succeeded.
+- Pull Request run 52017864027: success; 184 domain tests passed, 0 failed; TypeScript typecheck and production build succeeded.
+
+The evidence verifies the deterministic in-memory policy engine and its tests only. It does not claim persistent grants, authenticated owner UI, full tool enforcement, Android native integration or live-device background reliability.

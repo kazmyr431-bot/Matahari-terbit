@@ -152,3 +152,7 @@ Authorization is checked at every tool, data, browser, connector and device boun
 The Android app should maximize supported background reliability with durable missions/checkpoints, WorkManager and eligible foreground services, and resume/reconcile after allowed interruptions. It must not bypass force-stop, OS/user termination, permission revocation, required notifications or device power state. A separate always-on host is required for continuity while the phone is powered off or unavailable. The owner and OS retain the ability to stop the app and revoke access.
 
 Implementation slice: src/security/agent-permissions.ts and tests/agent-permissions.test.mjs; full architecture and acceptance criteria: docs/architecture/AGENT_PERMISSION_MODEL.md. This first slice is an in-memory deterministic policy engine; persistence, owner UI, authenticated grant issuance, audit integration and Android native enforcement remain unimplemented.
+
+
+### O2-8a implementation and verification evidence
+The first deterministic per-agent permission evaluator is implemented in src/security/agent-permissions.ts with tests/agent-permissions.test.mjs. CI on commit e0028de062f60f0da3b3ee7e8ecc8420effe654f passed Push run 52017857914 and PR run 52017864027; both reported 184 passing tests, zero failures, successful TypeScript typecheck and successful production build. The implementation remains an in-memory policy engine; persistent storage, authenticated owner grant/revoke, audit integration, complete enforcement wiring and Android native/device validation remain open.

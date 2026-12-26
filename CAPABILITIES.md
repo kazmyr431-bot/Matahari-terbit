@@ -1084,3 +1084,14 @@ Authorization is checked at every tool, data, browser, connector and device boun
 The Android app should maximize supported background reliability with durable missions/checkpoints, WorkManager and eligible foreground services, and resume/reconcile after allowed interruptions. It must not bypass force-stop, OS/user termination, permission revocation, required notifications or device power state. A separate always-on host is required for continuity while the phone is powered off or unavailable. The owner and OS retain the ability to stop the app and revoke access.
 
 Implementation slice: src/security/agent-permissions.ts and tests/agent-permissions.test.mjs; full architecture and acceptance criteria: docs/architecture/AGENT_PERMISSION_MODEL.md. This first slice is an in-memory deterministic policy engine; persistence, owner UI, authenticated grant issuance, audit integration and Android native enforcement remain unimplemented.
+
+
+### O2-8a — per-agent permission profiles and deterministic policy engine
+- Added six access profiles from Minimal to Owner-delegated, with new agents defaulting to Minimal.
+- Added granular capabilities for workspace, browser, internet, phone, social, email, finance, projects, agents, secrets and audit.
+- Added project/agent/resource scoping, owner-issued expiring grants, explicit deny precedence, independent Android OS permission checks and request-bound approval for sensitive actions.
+- The highest profile grants broad normal autonomy only inside delegated scopes; it cannot grant owner/root authority or override platform controls.
+- Added deterministic fail-closed policy evaluation and nine test groups for levels, resource isolation, deny precedence, expiry, Android permission state, approvals and malformed input.
+- CI verified on e0028de062f60f0da3b3ee7e8ecc8420effe654f: Push 52017857914 and PR 52017864027 both succeeded with 184/184 domain tests, TypeScript typecheck and production build.
+- Not yet implemented: durable profile storage, authenticated owner grant/revoke API, owner UI, audit integration, wiring every tool/connector/device enforcement point, Android native adapter and real-device background tests.
+- Design: docs/architecture/AGENT_PERMISSION_MODEL.md. Research: OWASP Authorization Cheat Sheet and Android runtime/background execution documentation.

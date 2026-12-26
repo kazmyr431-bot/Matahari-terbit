@@ -216,3 +216,17 @@
 این زیرگام قرارداد و هماهنگ‌کنندهٔ قابل‌آزمون است؛ هنوز adapter واقعی برای systemd، Windows Service، Android service یا container orchestrator نصب/پیاده‌سازی نشده است. process زنده اما hung، مانیتورینگ سلامت میزبان، backoff پایدار و recovery چندمیزبانه در گام‌های بعدی باقی می‌مانند. هیچ restart واقعی میزبان با تست mock ادعا نمی‌شود.
 
 **وضعیت:** تکمیل و CI تأییدشده؛ commit `4295cef29b3673aad1c30903d1feceadac25c32f`، Push #320 و PR #321 هر دو موفق شدند؛ Domain contract tests (۱۱۰ تست)، TypeScript typecheck و production build سبز هستند.
+
+
+## O2-7 — Independent watchdog and host-level recovery (planned; not implemented)
+Goal: make the Operations Manager recoverable during long owner absences, with a 20-day unattended availability target. This is a new stage after O2-6c, not a capability already delivered.
+
+1. O2-7a: independent watchdog protocol and failure-domain topology; watchdogs must not run only inside the manager process.
+2. O2-7b: host-specific service adapters for Linux systemd, Windows Service, Android companion/service lifecycle and container orchestrators.
+3. O2-7c: durable restart policy, exponential backoff/jitter, restart budget and crash-loop quarantine.
+4. O2-7d: hung-process detection and OS-level termination only for Toloou-owned isolated process boundaries; preserve evidence and reconcile side effects.
+5. O2-7e: offline coordinator/model runtime with health and capability benchmarks.
+6. O2-7f: second-host/hardware power recovery for full host power-off; same-device software cannot power itself on.
+7. O2-7g: fault-injection and 20-day soak tests for process, host, network, power, storage, model and watchdog failures.
+
+Acceptance: OS-level observation confirms manager restart; duplicate restart is prevented; hung process is isolated; replacement passes readiness; in-flight work is reconciled; host-off recovery succeeds only where independent hardware/host exists; every action is audited. All items remain planned until code and CI evidence exist.

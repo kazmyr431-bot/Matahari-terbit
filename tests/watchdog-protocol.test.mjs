@@ -179,5 +179,5 @@ test("invalid timestamps, owner mode, lease and topology are rejected", () => {
   assert.throws(() => evaluateWatchdogPair({ ...base, now: "tomorrow" }), TypeError);
   assert.throws(() => evaluateWatchdogPair({ ...base, ownerMode: "sleep" }), TypeError);
   assert.throws(() => evaluateWatchdogPair({ ...base, heartbeatTtlMs: 0 }), RangeError);
-  assert.throws(() => assessServerWatchdogTopology({ ...config, guards: [] }), TypeError);
+  assert.equal(assessServerWatchdogTopology({ ...config, guards: [] }).status, "incomplete");
 });

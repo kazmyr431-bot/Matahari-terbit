@@ -192,10 +192,10 @@ test("lists expired claimed and dispatching leases read-only in lease order", as
     now: "2026-12-26T08:00:10.000Z",
   });
   assert.deepEqual(repeated, expired);
-  const claimedAgain = await store.claimDueOccurrences({
-    now: "2026-12-26T08:00:10.000Z", workerId: "worker-B", limit: 2, leaseMs: 10_000,
-  });
-  assert.equal(claimedAgain.length, 0);
+  const persistedStates = store.db.prepare(
+    "SELECT state FROM scheduler_occurrences ORDER BY occurrence_id ASC",
+  ).all().map((row) => row.state);
+  assert.deepEqual(persistedStates, ["claimed", "dispatching"]);
   assert.deepEqual((await store.listExpiredOccurrences({
     now: "2026-12-26T08:00:10.000Z",
   })).map((item) => item.state), ["claimed", "dispatching"]);

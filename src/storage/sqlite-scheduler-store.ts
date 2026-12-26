@@ -7,6 +7,7 @@ import {
   type ScheduledWorkflow,
   type SchedulerControlState,
   type RenewOccurrenceLeaseOptions,
+  type ListExpiredOccurrencesOptions,
   type SchedulerOccurrence,
   type SettleOccurrenceOptions,
   type SchedulerStore,
@@ -569,6 +570,23 @@ export class SqliteSchedulerStore implements SchedulerStore {
       return next;
     });
     return cloneJson(renew.immediate());
+  }
+
+  async listExpiredOccurrences(options: ListExpiredOccurrencesOptions): Promise<SchedulerOccurrence[]> {
+    this.assertOpen();
+    if (!options || !isIsoDate(options.now)) {
+      throw new TypeError("now must be a canonical ISO-8601 UTC timestamp.");
+    }
+    const limit = options.limit ?? 100;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 10_000) {
+      throw new RangeError("limit must be between 1 and 10000.");
+    }
+    const rows = this.db.prepare(`
+      SELECT snapshot_json, state, execution_id FROM scheduler_occurrences
+      WHERE state IN ('claimed', 'dispatching') AND lease_expires_at <= ?
+      ORDER BY lease_expires_at ASC, occurrence_id ASC LIMIT ?
+    `).all(options.now, limit) as OccurrenceRow[];
+    return rows.map(deserializeOccurrence);
   }
 
   async recordOccurrenceExecution(options: {

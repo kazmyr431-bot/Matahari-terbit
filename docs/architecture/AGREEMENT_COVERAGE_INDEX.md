@@ -75,3 +75,6 @@ The new receiver in `src/scheduler/watchdog-heartbeat-receiver.ts` verifies the 
 The per-agent 0–100 authority requirement now has an initial durable backend policy slice: numeric tier mapping, hard 0% deny, owner-scoped SQLite profiles, revision-checked grant/revoke/deny/percentage mutations and append-only audit triggers. See `src/security/agent-permission-authority.ts`, `tests/agent-permission-authority.test.mjs` and `docs/architecture/AGENT_AUTHORITY_STORE.md`.
 
 This is not yet a production owner-authentication/control-plane API, UI slider, universal PEP enforcement, credential broker or Android device-control implementation. The trusted owner context is an input contract for future server-side authentication middleware; it is not self-authenticating. Final CI status must be taken from the Push and PR runs for the final O2-8b documentation commit, not inferred from an earlier implementation commit.
+
+
+O2-8b final CI evidence: code commit `54649e93a2c99b464952bc4da28e0115f9a9919b` passed Push run `52020598183` and PR run `52020605070`, both with 194/194 domain tests, TypeScript typecheck and production build. Subsequent commits in this documentation reconciliation update only the evidence/status text; their CI must be checked separately before claiming the final branch head is green.

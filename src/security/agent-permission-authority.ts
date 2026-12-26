@@ -1,5 +1,5 @@
 import Database from "better-sqlite3";
-import {
+import { AGENT_PERMISSIONS,
   createAgentPermissionProfile,
   evaluateAgentPermission,
   type AgentAccessLevel,
@@ -39,7 +39,7 @@ const LEVELS: readonly AgentAccessLevel[] = ["minimal", "limited", "standard", "
 function nonEmpty(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= 256;
 }
-function validTimestamp(value: unknown): value is string {
+function isAgentPermission(value: unknown): value is AgentPermission {\n  return typeof value === "string" && (AGENT_PERMISSIONS as readonly string[]).includes(value);\n}\nfunction validTimestamp(value: unknown): value is string {
   return typeof value === "string" && Number.isFinite(Date.parse(value))
     && new Date(Date.parse(value)).toISOString() === value;
 }
@@ -196,7 +196,7 @@ export class SqliteAgentAuthorityStore {
   }
   grant(owner: VerifiedOwnerContext, agentId: string, grant: AgentPermissionGrant, expectedRevision: number, occurredAt: string): StoredAgentAuthority {
     this.assertOpen(); requireOwner(owner); validTimestamp(occurredAt, "occurredAt");
-    if (!grant || typeof grant !== "object" || grant.grantedBy !== "owner" || !nonEmpty(grant.resourceId)
+    if (!grant || typeof grant !== "object" || !isAgentPermission(grant.permission) || grant.grantedBy !== "owner" || !nonEmpty(grant.resourceId)
       || !validTimestamp(grant.grantedAt) || (grant.expiresAt !== undefined && (!validTimestamp(grant.expiresAt) || Date.parse(grant.expiresAt) <= Date.parse(grant.grantedAt)))) {
       throw new TypeError("Owner permission grant is invalid.");
     }
@@ -211,7 +211,7 @@ export class SqliteAgentAuthorityStore {
   }
   revoke(owner: VerifiedOwnerContext, agentId: string, permission: AgentPermission, resourceId: string, expectedRevision: number, occurredAt: string): StoredAgentAuthority {
     this.assertOpen(); requireOwner(owner); validTimestamp(occurredAt, "occurredAt");
-    if (!nonEmpty(resourceId)) throw new TypeError("resourceId is required.");
+    if (!isAgentPermission(permission) || !nonEmpty(resourceId)) throw new TypeError("permission and resourceId are required.");
     return this.mutate(owner, agentId, expectedRevision, occurredAt, "permission.revoked", { permission, resourceId }, profile => {
       profile.grants = profile.grants.filter(item => !(item.permission === permission && item.resourceId === resourceId));
     });

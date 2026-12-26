@@ -68,3 +68,10 @@ O2-7b1 Ed25519 heartbeat signing/verification is now CI-verified on commit `ceeb
 ## O2-7b2 — authenticated watchdog ingress (CI pending)
 
 The new receiver in `src/scheduler/watchdog-heartbeat-receiver.ts` verifies the signed Ed25519 envelope before deriving the internal authenticated flag and submitting it to the existing SQLite registry. The registry enforces topology/incarnation, freshness and monotonic sequence checks. Tests are in `tests/watchdog-heartbeat-receiver.test.mjs`; design/research/limitations are in `docs/architecture/WATCHDOG_AUTHENTICATED_INGRESS.md`. Do not mark CI-verified until Push and PR checks for the final code commit both pass. No TLS/mTLS deployment, Vault adapter, atomic security audit ledger, daemon deployment or recovery authority is implied.
+
+
+## O2-8b implementation status — 2026-12-27
+
+The per-agent 0–100 authority requirement now has an initial durable backend policy slice: numeric tier mapping, hard 0% deny, owner-scoped SQLite profiles, revision-checked grant/revoke/deny/percentage mutations and append-only audit triggers. See `src/security/agent-permission-authority.ts`, `tests/agent-permission-authority.test.mjs` and `docs/architecture/AGENT_AUTHORITY_STORE.md`.
+
+This is not yet a production owner-authentication/control-plane API, UI slider, universal PEP enforcement, credential broker or Android device-control implementation. The trusted owner context is an input contract for future server-side authentication middleware; it is not self-authenticating. Final CI status must be taken from the Push and PR runs for the final O2-8b documentation commit, not inferred from an earlier implementation commit.

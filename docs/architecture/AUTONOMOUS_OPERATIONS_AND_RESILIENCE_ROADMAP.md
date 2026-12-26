@@ -90,7 +90,7 @@
 |---|---|---|---|
 | O0 | قراردادهای نسخه‌دار health، event/audit، وضعیت عملیاتی و policy decision | قراردادهای TypeScript و تست‌های امنیتی/انتقال حالت پیاده‌سازی شدند؛ CI Push #194 و PR #195 سبز روی `b38539554a753b692ce2a490aa7ec63c925e7c79` | تکمیل‌شده (قرارداد پایه؛ نه سرویس‌های اجرایی) |
 | O1 | تکمیل reconciliation مجاز occurrence در ۵د-۳ | settlement فقط برای نتیجهٔ terminal تطبیق‌یافته، policy scope مالک، audit اتمیک و concurrency test | تکمیل‌شده (policy-scoped؛ CI سبز) |
-| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، restart recovery و عدم replay مبهم | در حال اجرا؛ O2-1 batch محدود پیاده‌سازی شده و منتظر CI |
+| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، restart recovery و عدم replay مبهم | در حال اجرا؛ O2-1 batch محدود تکمیل و CI سبز |
 | O3 | مدیر عملیات مستقل از session مغز | mission supervisor، durable queue، checkpoint، timeout و بازیابی مأموریت | برنامه‌ریزی‌شده |
 | O4 | مدیر مدل‌ها و مسیریابی/failover | quota/health/latency/cost، privacy policy، circuit breaker و تست قطع provider | برنامه‌ریزی‌شده |
 | O5 | هماهنگ‌کنندهٔ آفلاین | مدل محلی از پیش آماده، محدودیت Local-only، تست قطع کامل اینترنت | برنامه‌ریزی‌شده |
@@ -127,4 +127,4 @@
 - زیرگام‌های scheduler تا ۵د-۲ دارای کد و CI موفق روی commit `739b915fa1b20e2233ef765dde84b4c52da21a04` هستند.
 - O0 قرارداد پایه در `src/operations/operational-contracts.ts` و `tests/operational-contracts.test.mjs` پیاده‌سازی شده؛ Domain contract tests، TypeScript typecheck و production build در هر دو CI Push #194 و PR #195 روی commit `b38539554a753b692ce2a490aa7ec63c925e7c79` موفق‌اند. این milestone به معنی وجود health monitor، audit persistence یا policy service اجرایی نیست.
 - ۵د-۳ settlement policy-scoped پیاده‌سازی و در CI تأیید شده است: فقط execution نهایی با project/workflow/version/idempotency/input منطبق پذیرفته می‌شود؛ policy scope مالک بررسی و تغییر وضعیت + audit در یک تراکنش اتمیک ثبت می‌شوند. این milestone احراز هویت، endpoint سرور یا اتصال claimهای واقعی حساب مالک را فراهم نمی‌کند؛ فراخوان باید از مسیر سرور مورداعتماد و پس از احراز هویت انجام شود.
-- O2-1 یک batch یک‌بارهٔ worker pool با سقف concurrency و dispatch پایدار پیاده‌سازی شده و منتظر CI است؛ daemon، heartbeat، backpressure سراسری و graceful shutdown هنوز تکمیل نشده‌اند. supervisor مأموریت، مدیر مدل‌ها، هماهنگ‌کنندهٔ آفلاین، دو نگهبان، Wake Controller و تعمیرکار نیز هنوز قابلیت اجرایی تکمیل‌شده نیستند.
+- O2-1 یک batch یک‌بارهٔ worker pool با سقف concurrency و dispatch پایدار پیاده‌سازی و در هر دو CI Push #212 و PR #213 تأیید شده است؛ daemon، heartbeat، backpressure سراسری و graceful shutdown هنوز تکمیل نشده‌اند. supervisor مأموریت، مدیر مدل‌ها، هماهنگ‌کنندهٔ آفلاین، دو نگهبان، Wake Controller و تعمیرکار نیز هنوز قابلیت اجرایی تکمیل‌شده نیستند.

@@ -40,7 +40,7 @@ test("verified heartbeat and audit event commit together; audit omits raw nonce"
       serverId: "server-a", guardId: "model-guard-a", instanceId: "model-instance-1",
       role: "model_guard", sequence: 1, observedAt: now, health: "healthy",
     },
-    keyId: "model-key-v1", privateKey: pair.privateKey, now, nonce,
+    keyId: "model-key-v1", privateKey: pair.privateKey, now,
   });
   const receiver = new WatchdogHeartbeatReceiver({
     registry: store, resolvePublicKey: () => pair.publicKey, now: () => now,
@@ -54,7 +54,7 @@ test("verified heartbeat and audit event commit together; audit omits raw nonce"
   assert.equal(events[0].sequence, 1);
   assert.equal(events[0].keyId, "model-key-v1");
   assert.equal(events[0].nonceSha256.length, 64);
-  assert.notEqual(events[0].nonceSha256, nonce);
+  assert.notEqual(events[0].nonceSha256, signed.nonce);
   assert.equal((await store.listHeartbeats("server-a"))[0].heartbeat.sequence, 1);
 });
 

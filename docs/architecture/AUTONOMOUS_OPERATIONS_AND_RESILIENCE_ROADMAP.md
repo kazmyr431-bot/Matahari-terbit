@@ -264,7 +264,7 @@ Acceptance: OS-level observation confirms manager restart; duplicate restart is 
 - Added `src/scheduler/watchdog-heartbeat-receiver.ts`: a single trusted application ingress verifies the Ed25519 envelope and key resolver result before deriving `authenticated: true`, then submits to the existing SQLite registry for registered topology/incarnation, freshness and monotonic sequence enforcement.
 - Added `tests/watchdog-heartbeat-receiver.test.mjs` for valid ingress, replay, tampering, unknown/revoked keys, unregistered identities, expiry, stale observations and registry failure.
 - Research and boundaries: `docs/architecture/WATCHDOG_AUTHENTICATED_INGRESS.md` (IETF RFC 9421, OWASP Secrets Management, HashiCorp Vault AppRole guidance).
-- **Status: implementation committed, CI pending.** Not a network listener; TLS/mTLS, Vault/OS-keystore provisioning, atomic security audit ledger, guard daemons and multi-host recovery remain open. Verified heartbeat is observation only, not restart authority.
+- **Status: implemented and CI-verified** on code/test commit `b8678cc256cb3ce0cb50472696c9478bf3e33b6c` (Push `52007722555`, PR `52007726292`). Not a network listener; TLS/mTLS, Vault/OS-keystore provisioning, guard daemons and multi-host recovery remain open. Verified heartbeat is observation only, not restart authority.
 
 
 ### O2-7b3 — atomic accepted-heartbeat security audit
@@ -276,3 +276,17 @@ The audit record stores only safe correlation metadata and a SHA-256 digest of t
 **Status:** implemented and CI-verified. Code/test commit `b8678cc256cb3ce0cb50472696c9478bf3e33b6c` passed Push run `52007722555` and PR run `52007726292`; documentation head `98bed48b4dfd0182d683fc94289d3008344dc410` passed Push run `52007785385` and PR run `52007788516`. Domain contract tests: 159 passed, 0 failed; TypeScript typecheck and production build passed. The append-only event table has no retention/archival or tamper-evident export policy yet, so disk budgeting and lifecycle controls remain required before high-volume deployment. This step does not deploy TLS/mTLS, Vault/OS-keystore, guard daemons, cross-host recovery or the 20-day operational target.
 
 Design references: SQLite transaction and atomic-commit documentation; OWASP Logging Cheat Sheet. Full detail: `docs/architecture/WATCHDOG_AUTHENTICATED_INGRESS.md`.
+
+
+### O2-7b4 — bounded watchdog ingress failure telemetry
+
+A fixed-cardinality in-memory telemetry sink now aggregates only allowlisted authentication failure reasons and a single registry-rejection category. Each reason has a per-window recording cap and a bounded suppression counter. The receiver can accept this sink optionally; telemetry failures never alter the fail-closed authentication or registry result.
+
+The sink retains no request payload, server/guard/instance identifier, nonce, signature, key material or arbitrary caller-controlled string. It is volatile and process-local by design: it is not a durable audit ledger, does not provide cross-restart evidence, and does not rate-limit network ingress or the cryptographic verification cost. Network request-size/rate controls must be enforced at the eventual transport edge before signature verification. Durable export, retention, alerting and production composition wiring remain separate tasks.
+
+**Status:** code and tests committed; CI verification pending. Files: `src/scheduler/watchdog-ingress-telemetry.ts`, `src/scheduler/watchdog-heartbeat-receiver.ts`, `tests/watchdog-ingress-telemetry.test.mjs`.
+
+Research/design comparison:
+- OWASP Logging Cheat Sheet: classify and test security events while ensuring logging cannot exhaust disk or transaction-log resources. https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
+- OWASP Denial of Service Cheat Sheet: bound request-driven resource consumption and use rate controls at ingress. https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html
+- NIST SP 800-92: log management must account for event volume, available resources, storage, analysis and lifecycle. https://csrc.nist.gov/pubs/sp/800/92/final

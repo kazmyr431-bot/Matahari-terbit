@@ -1,6 +1,6 @@
 import type { SchedulerStore } from "./scheduler-store.ts";
 import { inspectExpiredSchedulerLeases } from "./expired-lease-supervisor.ts";
-import type { WorkerRegistryStore } from "../storage/worker-registry-store.ts";
+import { DEFAULT_WORKER_RESTART_POLICY, type WorkerRegistryStore, type WorkerRestartPolicyConfig } from "../storage/worker-registry-store.ts";
 
 export type WorkerProcessObservation = "running" | "not_running" | "unknown";
 
@@ -35,6 +35,8 @@ export type WorkerRecoveryDisposition =
   | "restarted"
   | "restart_failed"
   | "restart_error"
+  | "restart_backoff"
+  | "restart_quarantined"
   | "registry_transition_error";
 
 export interface WorkerRecoveryItem {
@@ -45,6 +47,8 @@ export interface WorkerRecoveryItem {
   newInstanceId?: string;
   expiredClaimCount: number;
   ambiguousDispatchCount: number;
+  restartAttempt?: number;
+  nextRestartAt?: string;
 }
 
 export interface WorkerRecoverySupervisorResult {
@@ -74,6 +78,8 @@ export async function runWorkerRecoverySupervisorTick(options: {
   /** Trusted server-side policy gate; never derive this from model/browser input. */
   isRecoveryAllowed: () => boolean | Promise<boolean>;
   limit?: number;
+  restartPolicy?: WorkerRestartPolicyConfig;
+  restartJitterSample?: () => number;
 }): Promise<WorkerRecoverySupervisorResult> {
   if (!options || !options.workerRegistry || !options.schedulerStore
     || !options.processController || typeof options.isRecoveryAllowed !== "function") {
@@ -131,6 +137,9 @@ export async function runWorkerRecoverySupervisorTick(options: {
       ambiguousDispatchCount: counts.dispatches,
     };
     if (worker.state !== "active" || worker.health !== "suspected_unavailable") {
+      if (worker.state === "active" && worker.health === "healthy") {
+        await options.workerRegistry.resetRestartPolicyAfterStable({ workerId: worker.workerId, now: options.now, startedAt: worker.startedAt, stableAfterMs: (options.restartPolicy ?? DEFAULT_WORKER_RESTART_POLICY).stableAfterMs });
+      }
       items.push({ ...base, disposition: worker.health === "healthy" ? "healthy" : "not_suspected" });
       continue;
     }
@@ -171,6 +180,12 @@ export async function runWorkerRecoverySupervisorTick(options: {
       continue;
     }
 
+    const config = options.restartPolicy ?? DEFAULT_WORKER_RESTART_POLICY;
+    const policyDecision = await options.workerRegistry.claimRestartAttempt({ workerId: worker.workerId, now: options.now, config, jitterSample: options.restartJitterSample?.() ?? Math.random() });
+    if (!policyDecision.allowed) {
+      items.push({ ...base, disposition: policyDecision.reason === "quarantined" ? "restart_quarantined" : "restart_backoff", nextRestartAt: policyDecision.nextAllowedAt });
+      continue;
+    }
     const recoveryKey = `worker-recovery:${worker.workerId}:${worker.instanceId}`;
     let restart: Awaited<ReturnType<WorkerProcessController["restart"]>>;
     try {
@@ -180,15 +195,18 @@ export async function runWorkerRecoverySupervisorTick(options: {
         recoveryKey,
       });
     } catch (error) {
-      items.push({ ...base, disposition: "restart_error", reason: error instanceof Error ? error.message : "Process restart failed." });
+      await options.workerRegistry.recordRestartFailure({ workerId: worker.workerId, now: options.now, failureCode: "controller_error", maxAttempts: config.maxAttempts }).catch(() => {});
+      items.push({ ...base, disposition: "restart_error", restartAttempt: policyDecision.attempt, nextRestartAt: policyDecision.nextAllowedAt, reason: error instanceof Error ? error.message : "Process restart failed." });
       continue;
     }
     if (!restart || typeof restart !== "object" || !("status" in restart)) {
-      items.push({ ...base, disposition: "restart_error", reason: "Process controller returned an invalid restart result." });
+      await options.workerRegistry.recordRestartFailure({ workerId: worker.workerId, now: options.now, failureCode: "invalid_result", maxAttempts: config.maxAttempts }).catch(() => {});
+      items.push({ ...base, disposition: "restart_error", restartAttempt: policyDecision.attempt, nextRestartAt: policyDecision.nextAllowedAt, reason: "Process controller returned an invalid restart result." });
       continue;
     }
     if (restart.status === "failed") {
-      items.push({ ...base, disposition: "restart_failed", reason: restart.reason });
+      await options.workerRegistry.recordRestartFailure({ workerId: worker.workerId, now: options.now, failureCode: "controller_failed", maxAttempts: config.maxAttempts }).catch(() => {});
+      items.push({ ...base, disposition: "restart_failed", restartAttempt: policyDecision.attempt, nextRestartAt: policyDecision.nextAllowedAt, reason: restart.reason });
       continue;
     }
     if (typeof restart.instanceId !== "string" || !restart.instanceId.trim()
@@ -211,6 +229,8 @@ export async function runWorkerRecoverySupervisorTick(options: {
           ...base,
           disposition: "replacement_starting",
           newInstanceId: restart.instanceId,
+          restartAttempt: policyDecision.attempt,
+          nextRestartAt: policyDecision.nextAllowedAt,
           reason: "Host process is running; waiting for the new worker to register a healthy lease.",
         });
         continue;
@@ -221,7 +241,9 @@ export async function runWorkerRecoverySupervisorTick(options: {
         now: options.now,
         state: "stopped",
       });
-      items.push({ ...base, disposition: "restarted", newInstanceId: restart.instanceId });
+      const replacement = latestWorkers.find((candidate) => candidate.workerId === worker.workerId && candidate.instanceId === restart.instanceId);
+      if (replacement) await options.workerRegistry.resetRestartPolicyAfterStable({ workerId: worker.workerId, now: options.now, startedAt: replacement.startedAt, stableAfterMs: config.stableAfterMs });
+      items.push({ ...base, disposition: "restarted", newInstanceId: restart.instanceId, restartAttempt: policyDecision.attempt, nextRestartAt: policyDecision.nextAllowedAt });
     } catch (error) {
       items.push({
         ...base,

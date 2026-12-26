@@ -793,6 +793,7 @@
 - خاموشی کامل گوشی/سرور به میزبان دوم یا قابلیت سخت‌افزاری/مدیریت برق مستقل نیاز دارد؛ نرم‌افزار دستگاه خاموش نمی‌تواند خودش را روشن کند.
 - هدف ۲۰ روز بدون حضور روزمرهٔ مالک با fault-injection و SLO آزموده شود.
 - heartbeat فقط نشانهٔ مشکوک‌بودن است؛ مرگ با مشاهدهٔ مستقل OS/service manager تأیید شود. handler غیرهمکار باید در process/container جدا اجرا شود تا supervisor میزبان مرز فرایند تحت مالکیت را مدیریت کند.
+- قرارداد اولیهٔ ارزیابی topology و heartbeat برای جفت نگهبان per-server در `src/scheduler/watchdog-protocol.ts` و تست‌های آن در `tests/watchdog-protocol.test.mjs` اضافه شده است؛ این فقط قرارداد اجرایی خالص است، نه استقرار daemon، transport احرازشده یا ذخیره‌سازی پایدار sequence. وضعیت CI و محدودیت‌ها در `docs/architecture/WATCHDOG_PROTOCOL_AND_FAILURE_DOMAINS.md` ثبت می‌شود.
 
 ## ۳۳. اسکنر رویدادمحور و مرکز پیام مشتری
 - پایش عامل، اعتبار/بودجه، پروژه، workflow، browser، repo/CI، VM/emulator، گوشی واقعی، سرور، شبکه، مدل و حساب اجتماعی.

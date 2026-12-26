@@ -146,3 +146,17 @@ Implementation commit `e0028de062f60f0da3b3ee7e8ecc8420effe654f` passed:
 - Pull Request run `52017864027`: success; 184 domain tests passed, 0 failed; TypeScript typecheck and production build succeeded.
 
 This evidence verifies the original deterministic in-memory policy engine and its tests only. It does not verify the 0–100% architecture, persistent grants, authenticated owner UI, full tool enforcement, Android native integration or live-device background reliability.
+
+
+## O2-8b implementation update — numeric authority and durable owner policy
+
+The numeric authority model now has an initial backend implementation in `src/security/agent-permission-authority.ts`:
+- Every integer 0–100 maps to the documented tier; 0% is a hard execution deny, including when a profile contains a grant.
+- The SQLite store persists owner-scoped profiles, revisions and policy audit events; mutations use optimistic compare-and-swap and atomic transactions.
+- Owner-only reads/mutations require a `VerifiedOwnerContext` supplied by trusted server-side authentication middleware. This library does not authenticate sessions itself.
+- Scoped grant, revoke, explicit deny and access percentage changes are recorded with the profile revision. SQLite triggers reject audit row updates/deletes at the application database layer.
+- The existing evaluator now rejects grants whose `grantedAt` is later than the action's evaluation time.
+
+Tests are in `tests/agent-permission-authority.test.mjs` and `tests/agent-permissions.test.mjs`. Full implementation boundaries and SQLite deployment constraints are in `docs/architecture/AGENT_AUTHORITY_STORE.md`.
+
+**Scope warning:** This is a durable policy-domain library, not a deployed owner-authentication service or UI. No claim is made that every runtime tool/connector/device operation is already enforced through a PEP. Login/session/MFA/CSRF, UI slider, complete adapter enforcement, credential broker, cryptographic audit anchoring and Android companion/device integration remain future work. CI verification is pending for the final O2-8b commit until both Push and PR runs succeed.

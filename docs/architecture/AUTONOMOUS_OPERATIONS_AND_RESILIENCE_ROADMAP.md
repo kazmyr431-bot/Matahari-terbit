@@ -227,7 +227,7 @@ Goal: make the Operations Manager recoverable during long owner absences, with a
 
 1. **O2-7a — Linux systemd worker adapter (implemented; CI-verified):** allowlisted service mapping, OS-level state inspection, safe start-only recovery, systemd invocation identity and healthy replacement registration handshake. Design: `docs/architecture/SYSTEMD_WORKER_PROCESS_CONTROLLER.md`. Commit `b16a24df8c03e0a456f22844957c996845f46a15`; Push run ID `51997361922` and PR run ID `51997364004` (both success; 118 domain tests, typecheck and production build).
 2. **O2-7b — independent watchdog protocol and failure-domain topology (protocol + durable registry implemented; CI-verified):** `src/scheduler/watchdog-protocol.ts` defines per-server model + robot/service guard roles, explicit process/host/credential/network/power domains, topology assessment, authenticated/fresh heartbeat identity, sequence-watermark replay checks, owner-rest/stopped suppression and fail-closed pair states. `src/storage/watchdog-registry-store.ts` persists topology revisions and latest accepted heartbeats/sequence watermarks atomically in SQLite (WAL/FULL), with compare-and-swap updates and per-server isolation. Tests: `tests/watchdog-protocol.test.mjs` and `tests/watchdog-registry-store.test.mjs`. Design/reference comparison: `docs/architecture/WATCHDOG_PROTOCOL_AND_FAILURE_DOMAINS.md`. Commit `d2d68207b6df99a28a7a6a89923a0c95865a3528`; Push run `52004933243` and PR run `52004936418` both success for implementation/typecheck/build; after the full registry tests were added, Push run `52004955314` and PR run `52004960101` both success with 138 domain tests, typecheck and production build. No guard daemons, cryptographic transport, notifications or multi-host provisioning are claimed.
-3. **O2-7c — durable restart policy (planned):** exponential backoff/jitter, restart budget, persisted cooldown and crash-loop quarantine.
+3. **O2-7c — durable restart policy (implemented; CI-verified):** SQLite-persisted exponential backoff with bounded jitter, per-worker attempt budget, persisted cooldown, crash-loop quarantine, owner-authorized clear and healthy-stability reset. Code/test commit `f655894c113779a7e408b8933b291224e641e9eb`; Push run `52012282982` and PR run `52012287346` both succeeded (169/169 domain tests, TypeScript typecheck and production build). This verifies the policy library and recovery-supervisor integration under tests, not a deployed autonomous daemon.
 4. **O2-7d — additional host adapters (planned):** Windows Service Control Manager, Android companion/service lifecycle and supported container orchestrators. Each adapter needs its own reference comparison and platform-specific tests.
 5. **O2-7e — hung-process and host health handling (planned):** distinguish process-alive from application-healthy; terminate only Toloou-owned isolated process boundaries under policy, preserve evidence and reconcile side effects.
 6. **O2-7f — offline coordinator/model runtime (planned):** local-only access, health and capability benchmarks, and graceful degradation.
@@ -290,3 +290,22 @@ Research/design comparison:
 - OWASP Logging Cheat Sheet: classify and test security events while ensuring logging cannot exhaust disk or transaction-log resources. https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
 - OWASP Denial of Service Cheat Sheet: bound request-driven resource consumption and use rate controls at ingress. https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html
 - NIST SP 800-92: log management must account for event volume, available resources, storage, analysis and lifecycle. https://csrc.nist.gov/pubs/sp/800/92/final
+
+
+### O2-7c — durable restart policy
+
+The worker recovery supervisor now consults a durable per-worker restart policy before invoking the host process controller.
+
+- SqliteWorkerRegistryStore migrates worker-registry schema v1 to v2 transactionally and adds worker_restart_policies; existing worker incarnation rows are preserved.
+- Each restart attempt is atomically claimed in SQLite before the external start action. Persisted state includes rolling-window start, attempts consumed, next permitted time, last attempt, last sanitized failure code and quarantine timestamp.
+- Default policy: 5-second base delay, 15-minute maximum, exponential growth, ±20% jitter, at most five attempts per 60-minute window, and a 10-minute healthy-stability period before automatic counter reset.
+- Repeated failed attempts exhaust the configured budget and place the worker in persistent crash-loop quarantine. Quarantine survives process/database reopen and cannot clear merely because the time window elapsed.
+- Clearing quarantine requires a trusted owner-authorization callback. A healthy replacement clears prior restart pressure only after it remains healthy for the configured stability period.
+- The recovery supervisor still requires the trusted recovery-policy gate and independent OS/service-manager confirmation of not_running. Heartbeat expiry alone never authorizes restart. Unknown/running process state remains fail-closed; dispatching occurrences remain reconciliation-only and are never replayed.
+- The policy stores only fixed failure categories, not raw exception strings, credentials, request payloads or secrets. It stores current bounded policy state, not a full append-only history; an auditable operator-action ledger and manager alerting remain future integration work.
+
+Code and tests: src/storage/worker-registry-store.ts, src/scheduler/worker-recovery-supervisor.ts, tests/worker-restart-policy.test.mjs, tests/worker-recovery-supervisor.test.mjs.
+
+Verification: code/test commit f655894c113779a7e408b8933b291224e641e9eb; Push run 52012282982 and PR run 52012287346 both succeeded. Each run passed 169/169 domain tests, TypeScript typecheck and production build.
+
+Remaining boundary: this is a durable policy and tested supervisor integration, not a running recovery daemon. The systemd adapter still needs deployment under a real host supervisor, owner-authorized clear must be connected to the authenticated control plane, manager alerts/audit receipts are not yet wired, and multi-host/host-power recovery plus the 20-day soak test remain open.

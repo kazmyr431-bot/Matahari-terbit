@@ -1052,3 +1052,16 @@
 - Tests: `tests/watchdog-ingress-telemetry.test.mjs` covers category/cardinality bounds, per-window caps, rollover, validation, receiver integration and telemetry failure isolation.
 - **Status: implemented and CI-verified** on commit `30b11241cd0da63b5579cf8ec6df1f83f79c3c6e`; Push run `52011061576` and PR run `52011065382` both succeeded with 164/164 domain tests, TypeScript typecheck and production build. This is volatile process-local telemetry, not a durable audit log, and does not rate-limit network requests or cryptographic verification. Production wiring, ingress-level request limits, durable export/retention and alerting remain separate work.
 - Research: OWASP Logging Cheat Sheet, OWASP Denial of Service Cheat Sheet and NIST SP 800-92. Full design and boundaries: `docs/architecture/WATCHDOG_AUTHENTICATED_INGRESS.md`.
+
+
+### O2-7c — durable worker restart policy (implemented; CI-verified)
+
+- [x] SQLite worker-registry schema v2 adds durable per-worker restart-policy state via a transactional v1 migration; existing worker incarnations are preserved.
+- [x] Atomic restart-attempt claims persist rolling-window budget, exponential cooldown with bounded jitter, and next-allowed timestamp before the host action.
+- [x] Failed restart attempts persist a fixed failure code; exhausting the configured budget enters persistent crash-loop quarantine.
+- [x] Quarantine clearing requires an owner-authorization callback; healthy replacements reset restart pressure only after the configured stability window.
+- [x] Recovery supervisor returns explicit backoff/quarantine dispositions and never bypasses the existing recovery-policy gate or independent OS-level not-running observation.
+- Tests cover restart budget/backoff across database reopen, quarantine persistence, owner authorization, stable-success reset, schema migration/data preservation, and supervisor enforcement.
+- Status: implemented and CI-verified on code/test commit f655894c113779a7e408b8933b291224e641e9eb; Push run 52012282982 and PR run 52012287346 both passed 169/169 domain tests, TypeScript typecheck and production build.
+- Default policy: 5-second base delay, 15-minute cap, ±20% jitter, five attempts per 60-minute window, and 10-minute healthy-stability reset.
+- Boundary: library/supervisor integration only. No production daemon deployment, host installation, operator audit receipt, alert delivery, multi-host/power recovery or 20-day soak test is claimed.

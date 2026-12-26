@@ -345,7 +345,7 @@ export class SqliteWorkerRegistryStore implements WorkerRegistryStore {
       throw new RangeError("stableAfterMs must be between 1000 and 2592000000.");
     }
     if (Date.parse(options.now) - Date.parse(options.startedAt) < options.stableAfterMs) return false;
-    const result = this.db.prepare("UPDATE worker_restart_policies SET window_started_at = ?, attempts_in_window = 0, next_allowed_at = ?, quarantined_at = NULL, last_attempt_at = NULL, last_failure_code = NULL, revision = revision + 1 WHERE worker_id = ?")
+    const result = this.db.prepare("UPDATE worker_restart_policies SET window_started_at = ?, attempts_in_window = 0, next_allowed_at = ?, quarantined_at = NULL, last_attempt_at = NULL, last_failure_code = NULL, revision = revision + 1 WHERE worker_id = ? AND (attempts_in_window <> 0 OR quarantined_at IS NOT NULL OR last_attempt_at IS NOT NULL OR last_failure_code IS NOT NULL)")
       .run(options.now, options.now, options.workerId.trim());
     return result.changes === 1;
   }

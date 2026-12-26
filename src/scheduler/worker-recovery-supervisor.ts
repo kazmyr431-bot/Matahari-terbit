@@ -214,7 +214,8 @@ export async function runWorkerRecoverySupervisorTick(options: {
       || typeof restart.startedAt !== "string" || !Number.isFinite(Date.parse(restart.startedAt))
       || new Date(Date.parse(restart.startedAt)).toISOString() !== restart.startedAt
       || !Number.isInteger(restart.leaseMs) || restart.leaseMs < 1_000 || restart.leaseMs > 86_400_000) {
-      items.push({ ...base, disposition: "restart_error", reason: "Process controller returned an invalid new incarnation." });
+      await options.workerRegistry.recordRestartFailure({ workerId: worker.workerId, now: options.now, failureCode: "invalid_result", maxAttempts: config.maxAttempts }).catch(() => {});
+      items.push({ ...base, disposition: "restart_error", restartAttempt: policyDecision.attempt, nextRestartAt: policyDecision.nextAllowedAt, reason: "Process controller returned an invalid new incarnation." });
       continue;
     }
 
@@ -241,10 +242,10 @@ export async function runWorkerRecoverySupervisorTick(options: {
         now: options.now,
         state: "stopped",
       });
-      const replacement = latestWorkers.find((candidate) => candidate.workerId === worker.workerId && candidate.instanceId === restart.instanceId);
-      if (replacement) await options.workerRegistry.resetRestartPolicyAfterStable({ workerId: worker.workerId, now: options.now, startedAt: replacement.startedAt, stableAfterMs: config.stableAfterMs });
+      await options.workerRegistry.resetRestartPolicyAfterStable({ workerId: worker.workerId, now: options.now, startedAt: replacement.startedAt, stableAfterMs: config.stableAfterMs });
       items.push({ ...base, disposition: "restarted", newInstanceId: restart.instanceId, restartAttempt: policyDecision.attempt, nextRestartAt: policyDecision.nextAllowedAt });
     } catch (error) {
+      await options.workerRegistry.recordRestartFailure({ workerId: worker.workerId, now: options.now, failureCode: "readiness_failed", maxAttempts: config.maxAttempts }).catch(() => {});
       items.push({
         ...base,
         disposition: "registry_transition_error",

@@ -737,3 +737,69 @@
 - [x] تست‌های policy gate، process زنده، وضعیت نامعلوم، restart تأییدشده، replacement سالم، dispatch مبهم، تفکیک claimed/dispatching و پاسخ نامعتبر اضافه شدند.
 - وضعیت: تکمیل و CI تأییدشده؛ commit `4295cef29b3673aad1c30903d1feceadac25c32f`، Push #320 و PR #321 هر دو موفق شدند؛ Domain contract tests (۱۱۰ تست)، TypeScript typecheck و production build سبز هستند.
 - محدودیت: این زیرگام orchestration و قرارداد supervisor را فراهم می‌کند، نه adapter اجرایی systemd/Windows Service/Android یا process manager نصب‌شده. adapter میزبان باید احراز کند process واقعاً متوقف است و restart idempotent را تضمین کند. توقف اجباری process زنده/هنگ، health monitor میزبان و recovery چندمیزبانه هنوز باقی‌اند.
+
+
+## ۲۶. مرورگر مشترک برای همهٔ عامل‌ها
+- Browser Service مرکزی با نشست headless یا قابل‌مشاهده برای همهٔ عامل‌های مجاز.
+- پروفایل، کوکی، storage، دانلود و credential هر عامل/پروژه جدا؛ اشتراک نشست صریح، موقت و auditپذیر.
+- screenshot، trace، accessibility inspection، upload/download و تحویل نشست زنده به مالک.
+- مرورگر مرکزی مکمل مرورگر اختصاصی عامل است، نه جایگزین آن.
+
+## ۲۷. کارخانهٔ مرکزی پروژه و انبار تحویل (Project Forge / Delivery Vault)
+- سرویس مرکزی مستقل از مخزن‌های عامل‌ها برای ادغام، staging، کنترل کیفیت، بازبینی مالک، تحویل و انبار نسخه‌های تکمیل‌شده.
+- چرخهٔ کامل از brief، فایل و معیار پذیرش تا معماری، ساخت چندعاملی، تست، انتشار، پشتیبانی و بایگانی.
+- قالب، component، design system، library، skill، workflow pack، test fixture و deployment recipe قابل‌بازتولید.
+- اجرای build واقعی وب/برنامه در کامپیوتر مجازی، مرورگر و گوشی مجازی پیش از انتشار؛ مالک بتواند صفحه‌ها و کنترل‌ها را آزمایش کند.
+- ثبت screenshot/video، visual regression، خطای console/network، crash، accessibility، performance و پوشش تست.
+- Android emulator با API/OS، اندازه صفحه، density، locale و شرایط شبکه متفاوت؛ device lab واقعی برای رفتارهای وابسته به سازنده.
+- انبار artifact immutable، source commit، گزارش تست، provenance، SBOM، preview، مستندات و rollback.
+- تکمیل پروژه فقط پس از عبور از معیار پذیرش، تست، بازبینی بصری/امنیتی و بررسی مالکیت/مجوز؛ ادعای عامل کافی نیست.
+
+## ۲۸. رسید سنجاق‌شدهٔ اقدام، هزینه و تصمیم
+- هر اقدام مهم receipt پایدار و قابل سنجاق داشته باشد: دلیل، هدف، عامل، زمان، مأموریت، مجوز، هزینه/ارز/فروشنده، نتیجه، اثر، شواهد و rollback.
+- نمونهٔ هزینهٔ ۱۰۰ دلار باید با دلیل، ردیف بودجه و رسید/شناسه تراکنش ثبت شود.
+- تغییر حساب، پیام مهم مشتری، تعهد قراردادی، انتشار و تغییر تنظیم گوشی نیز receipt داشته باشند.
+- سوابق append-only باشند؛ سنجاق‌کردن به‌تنهایی مجوز اقدام یا هزینه نیست.
+
+## ۲۹. اتاق‌های گروهی و پل دستیار بیرونی
+- اتاق مالک و عامل‌ها، اتاق پروژه و اتاق عملیات با role، thread، فایل، mention، واگذاری وظیفه و تصمیم سنجاق‌شده.
+- اتصال دستیار بیرونی از همین چت فقط با bridge واقعی، احراز هویت‌شده، scope محدود و قابل لغو (API/connector/bot identity) ممکن است؛ اتصال مستقیم بدون رابط واقعی وعده داده نشود.
+
+## ۳۰. موتور workflow مستقل با دامنهٔ کامل
+- هدف، پلتفرم داخلی هم‌تراز با دامنهٔ قابلیت‌های n8n است، نه فقط scheduler؛ n8n مرجع مقایسه و الگو است.
+- visual editor، typed nodes، integration SDK، triggerها، webhook/polling/event، loop، branching، parallel/join، subflow، human task، queue، retry/backoff، timeout/cancel، dead-letter، compensation، checkpoint، idempotency، vault، RBAC، version/publish/rollback، محیط‌های dev/staging/prod، observability، replay امن، AI nodes، بودجه و CI.
+- ماتریس قابلیت‌ها وضعیت موجود/طراحی/ناقص/غایب را نشان دهد؛ parity تا زمان آزمون ادعا نشود.
+
+## ۳۱. کنترل پیشرفته و چندمسیرهٔ Android
+- هدف حدود ۹۵٪ پوشش عملیاتی کارهای پشتیبانی‌شده و قابل‌اندازه‌گیری است، نه عبور از امنیت سیستم‌عامل.
+- adapterها: Android APIs/intents، Accessibility، سرویس همراه پس‌زمینه، UI automation، ADB مجاز، Shizuku مجاز و Root اختیاری فقط با انتخاب آگاهانه.
+- fallback خودکار بر اساس نسخه Android، سازنده، مجوز، foreground/background و نتیجهٔ واقعی؛ مدیریت notification، app lifecycle، screen state، تنظیمات مجاز، فایل، reconnect و battery/network.
+- بازکردن قفل فقط از مسیر رسمی احراز هویت سیستم‌عامل و با حضور/تأیید مالک؛ استخراج، حدس، ذخیره یا دورزدن PIN/password/biometric ممنوع. قفل‌کردن نیز از API/مجوز پشتیبانی‌شده.
+- پوشش روی دستگاه واقعی و ماتریس مدل/نسخه/مجوز آزمون شود؛ emulator به‌تنهایی کافی نیست.
+
+## ۳۲. نگهبان مستقل و هدف دسترس‌پذیری ۲۰ روزه
+- مدیر اصلی، دو watchdog مستقل، Offline Coordinator، Wake Controller و recovery host/hardware failure-domain جدا داشته باشند.
+- مدل آفلاین از پیش نصب و benchmark شود و وظایف محلی/مجاز را هنگام قطع provider ادامه دهد؛ policy و اختیار مالک مستقل از مدل بماند.
+- خاموشی کامل گوشی/سرور به میزبان دوم یا قابلیت سخت‌افزاری/مدیریت برق مستقل نیاز دارد؛ نرم‌افزار دستگاه خاموش نمی‌تواند خودش را روشن کند.
+- هدف ۲۰ روز بدون حضور روزمرهٔ مالک با fault-injection و SLO آزموده شود.
+- heartbeat فقط نشانهٔ مشکوک‌بودن است؛ مرگ با مشاهدهٔ مستقل OS/service manager تأیید شود. handler غیرهمکار باید در process/container جدا اجرا شود تا supervisor میزبان مرز فرایند تحت مالکیت را مدیریت کند.
+
+## ۳۳. اسکنر رویدادمحور و مرکز پیام مشتری
+- پایش عامل، اعتبار/بودجه، پروژه، workflow، browser، repo/CI، VM/emulator، گوشی واقعی، سرور، شبکه، مدل و حساب اجتماعی.
+- webhook/event push در اولویت و polling/synthetic check به‌عنوان fallback؛ وضعیت unknown هرگز healthy نمایش داده نشود.
+- پیام مشتری از کانال مجاز سریع با مشتری/قرارداد/پروژه مرتبط و هشدار داده شود؛ خود اسکنر هم health check مستقل داشته باشد.
+
+## ۳۴. شبکه‌های اجتماعی به‌عنوان عملیات تجاری
+- پرتفوی حساب/برند، دسترسی و token health، کمپین، تقویم، تولید ویدئو/تصویر/صدا/متن، زیرنویس، localization، انتشار و تأیید انتشار.
+- صندوق کامنت/DM/mention، SLA پاسخ، escalation، analytics، attribution، A/B و ROI.
+- lead generation و اتصال CRM/قرارداد/تحویل؛ تبلیغات و تغییر تنظیمات فقط از API/مسیر رسمی و scope مجاز مالک.
+
+## ۳۵. قابلیت‌های تکمیلی پیشنهادی
+- IAM/MFA/passkeys، هویت owner/agent/service، token کوتاه‌عمر و revocation.
+- vault و rotation، backup رمزنگاری‌شده خارج از میزبان و restore drill.
+- CRM/contract/SLA، incident/runbook، canary release و rollback.
+- data retention/consent/export، امضای artifact، provenance و SBOM.
+- تست accessibility، localization، performance، visual regression و device compatibility.
+- افزونه/connector امضاشده با permission manifest و sandbox.
+
+تمام موارد این بخش نیازمندی طراحی هستند و به معنی پیاده‌سازی‌شدن نیستند.

@@ -2,7 +2,7 @@
 
 ## Status
 
-The first executable O2-7b contract slice is implemented in `src/scheduler/watchdog-protocol.ts` and tested in `tests/watchdog-protocol.test.mjs`.
+The first executable O2-7b protocol and durable registry slice is implemented in `src/scheduler/watchdog-protocol.ts` and `src/storage/watchdog-registry-store.ts`, with tests in `tests/watchdog-protocol.test.mjs` and `tests/watchdog-registry-store.test.mjs`.
 
 - Commit: `d9ea8fc534f78cb3c6d3415083ab6a1747738f98`.
 - Push CI: https://github.com/kazmyr431-bot/Matahari-terbit/actions/runs/52004728545 — success.
@@ -75,7 +75,7 @@ A heartbeat carries server ID, guard ID, process incarnation ID, role, monotonic
 - marks stale or future timestamps unknown;
 - returns accepted sequence values for the caller to persist atomically.
 
-The `authenticated` flag is trusted adapter output, not a self-asserted security credential. The production transport must authenticate the sender and protect the message in transit. The receiver must persist sequence watermarks durably; this first slice deliberately does not claim that storage exists yet.
+The `authenticated` flag is trusted adapter output, not a self-asserted security credential. The production transport must authenticate the sender and protect the message in transit. `SqliteWatchdogRegistryStore` now persists topology revisions, accepted heartbeats and monotonic sequence watermarks atomically. It rejects stale/future, unauthenticated, mismatched-incarnation and replayed messages. It does not implement cryptographic transport authentication; only a trusted adapter may set `authenticated: true`.
 
 ### Pair evaluation and owner control
 
@@ -93,7 +93,11 @@ A future recovery controller must separately check owner policy, use a trusted h
 
 Files:
 - `src/scheduler/watchdog-protocol.ts`
+- `src/storage/watchdog-registry-store.ts`
 - `tests/watchdog-protocol.test.mjs`
+- `tests/watchdog-registry-store.test.mjs`
+
+The SQLite registry uses WAL and FULL synchronous mode, compare-and-swap topology revisions, per-server heartbeat rows, atomic sequence watermark updates and identity-bound heartbeat acceptance. Replacing a guard incarnation clears only that guard's old sequence watermark; unchanged guard instances retain their anti-replay watermark.
 
 The test matrix covers:
 - ready topology and missing per-server guard role;
@@ -112,8 +116,7 @@ The test matrix covers:
 This slice does not yet:
 - provision or run guard processes on separate hosts;
 - authenticate messages cryptographically or establish transport channels;
-- persist heartbeat sequence watermarks;
-- persist topology and guard lifecycle state;
+- persist guard process lifecycle state beyond the declared topology and latest accepted heartbeat;
 - send notifications or create audit events;
 - integrate a full external recovery host/power controller;
 - implement durable restart backoff/crash-loop protection (O2-7c);

@@ -433,22 +433,30 @@
 - اجرای شرطی با node از نوع condition و انتخاب شاخه بر اساس sourceHandleهای true/yes و false/no؛ شاخهٔ غیرفعال به‌صورت skipped ثبت می‌شود.
 - retry محدود هر node با maxAttempts (۱ تا ۱۰) و timeout هر تلاش با timeoutMs (۱ تا ۳۰۰۰۰۰ میلی‌ثانیه).
 
-### زیرساخت ذخیره‌سازی (adapter پایدار تکمیل‌شده؛ اجرای workflow durable هنوز تحویل نشده)
-- قرارداد مستقل ذخیره‌سازی execution با snapshot نسخه‌دار، optimistic revision و فهرست executionهای قابل‌بازیابی تعریف شده است.
-- adapter پایدار SQLite سمت سرور در `src/storage/sqlite-execution-store.ts` با migration نسخه‌دار، WAL، synchronous FULL، قید یکتای idempotency در محدودهٔ project/workflow، تراکنش‌های اتمیک، کنترل revision و بازیابی مرتب پیاده‌سازی شده است؛ restart و دو اتصال مستقل در CI شمارهٔ ۹۱ آزموده شدند.
-- `InMemoryExecutionStore` همچنان فقط برای تست/توسعه است؛ adapter SQLite هنوز به موتور workflow یا backend/API وصل نشده است.
+### ذخیره‌سازی و اجرای پایدار workflow — وضعیت به‌روز
 
-### در انتظار پیاده‌سازی
-- اتصال موتور به adapter پایدار، ثبت checkpoint همراه نتیجهٔ هر گام و بازیابی workflow پس از restart؛ خود adapter ذخیره‌سازی SQLite تکمیل شده است.
-- لغو اجباری handler یا side effect خارجی؛ قرارداد فعلی cooperative است و handler غیرهمکار ممکن است ادامه دهد.
-- idempotency در مرز side effectهای موتور و سیاست retry امن؛ adapter SQLite کلید یکتای scoped را برای ایجاد execution تضمین می‌کند، اما به‌تنهایی اجرای بیرونی را exactly-once نمی‌کند.
-- backoff، مسیر خطای قابل‌تنظیم، loop محدود، merge پیشرفته و wait/resume.
-- daemon زمان‌بند، dispatch واقعی، ربات بیدارباش مغز، heartbeat و watchdog هنوز ساخته نشده‌اند؛ ذخیره‌سازی تنظیمات در ۵الف و planner/claim اتمیک occurrence در ۵ب پیاده‌سازی شده‌اند، مشروط به تأیید CI.
-- صف پایدار، worker pool، lease و بازیابی job.
-- triggerهای زمان‌بندی‌شده و واقعی، webhook، event و polling.
-- policy enforcement اجرایی، approval gate، API مدیریت workflow توسط مغز و audit عملیاتی.
-- credential vault، OAuth، SDK و افزونه‌های ایزوله.
-- اتصال موتور به backend، مغزهای قابل انتخاب و رابط موبایل‌محور.
+- قرارداد `ExecutionStore` و adapter پایدار SQLite در `src/storage/sqlite-execution-store.ts` پیاده‌سازی شده‌اند؛ migration نسخه‌دار، WAL، synchronous FULL، قید idempotency، تراکنش اتمیک، revision/CAS و بازیابی مرتب دارند.
+- Durable Workflow Runner به store متصل است: ایجاد/شروع/پایان execution، ثبت checkpoint هر node، ذخیرهٔ خروجی و وضعیت، resume از checkpoint و ادامه بدون اجرای دوبارهٔ nodeهای تکمیل‌شده پیاده‌سازی شده‌اند.
+- لغو اجرای جاری از طریق AbortSignal به‌صورت cooperative پشتیبانی می‌شود؛ handler غیرهمکار یا side effect خارجی را نمی‌توان به‌زور متوقف کرد. نتیجهٔ مبهم باید reconciliation شود و exactly-once برای اثر خارجی وعده داده نمی‌شود.
+- موتور پایه DAG، انتقال داده، شرط و branch، skipped، retry محدود و timeout را دارد. loop محدود، merge پیشرفته، wait/resume عمومی و backoff قابل‌تنظیم همچنان در انتظارند.
+
+### زمان‌بند، dispatch و worker — وضعیت به‌روز
+
+- تنظیمات پایدار scheduler، planner قطعی interval، claim اتمیک occurrence و مرز durable dispatch/reconciliation پیاده‌سازی شده‌اند.
+- managed scheduler loop و اتصال dispatch محدود به runner پیاده‌سازی شده‌اند.
+- lease renewal، worker heartbeat، لغو cooperative هنگام رد قطعی lease، inventory/assessment انقضای lease، global concurrency/backpressure، Worker Presence Registry و Worker Recovery Supervisor پیاده‌سازی و CI-تأیید شده‌اند.
+- adapter لینوکس systemd با allowlist و تشخیص وضعیت سرویس پیاده‌سازی و در CI با command runner شبیه‌سازی‌شده آزموده شده است؛ نصب و آزمون روی میزبان واقعی مالک هنوز انجام نشده است.
+- worker recovery فقط در صورت گزارش قطعی not-running از adapter مورداعتماد می‌تواند restart کند؛ heartbeat منقضی به‌تنهایی اثبات توقف نیست. اجرای dispatch مبهم خودکار replay نمی‌شود.
+- موارد باقی‌مانده: نگهبان مستقل رباتی و مدل آفلاین، failure-domain مستقل، backoff پایدار بازیابی، مدیریت process گیرکرده، adapterهای Windows/Android/container، بازیابی چندمیزبانه و مسیر مستقل برق/بیدارباش.
+
+### هنوز در انتظار پیاده‌سازی
+
+- triggerهای واقعی webhook، event و polling و تکمیل دامنهٔ triggerهای زمان‌بندی‌شده.
+- policy enforcement اجرایی کامل، approval gate، API مدیریت workflow توسط مغز و سرویس audit عملیاتی کامل.
+- credential vault اجرایی، OAuth، SDK و sandbox افزونه‌ها.
+- اتصال کامل workflow runtime به backend محصول، مغزهای قابل‌انتخاب و اپ Android.
+- parity کامل n8n در اپ Toloou؛ موتور فعلی فقط foundation است.
+- لغو اجباری handler/side effect غیرهمکار، exactly-once خارجی و replay کور همچنان تضمین نمی‌شوند.
 
 ## مغزهای قابل‌تعویض و failover آفلاین
 

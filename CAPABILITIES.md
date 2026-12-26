@@ -725,7 +725,7 @@
 **وضعیت:** این بخش چشم‌انداز و نیازمندی محصول است، نه ادعای قابلیت پیاده‌سازی‌شده. هر زیرقابلیت باید در نقشهٔ راه جداگانه طراحی، پیاده‌سازی، آزمون و پس از CI سبز تکمیل اعلام شود.
 
 
-## زیرگام O2-6c — هماهنگ‌کنندهٔ بازیابی کنترل‌شدهٔ Worker (در حال پیاده‌سازی؛ CI در انتظار)
+## زیرگام O2-6c — هماهنگ‌کنندهٔ بازیابی کنترل‌شدهٔ Worker (تکمیل و CI تأییدشده)
 
 - [x] افزودن قرارداد host adapter برای مشاهدهٔ وضعیت process با سه نتیجهٔ `running`، `not_running` و `unknown`؛ فقط مشاهدهٔ مستقل سیستم‌عامل/مدیر سرویس می‌تواند `not_running` برگرداند.
 - [x] افزودن `runWorkerRecoverySupervisorTick` به‌عنوان یک گذر محدود: تطبیق registry پایدار با inventory occurrenceهای منقضی و تصمیم‌گیری جداگانه برای هر incarnation.
@@ -735,5 +735,5 @@
 - [x] پس از restart موفق، incarnation قبلی در registry به stopped منتقل می‌شود؛ پاسخ نامعتبر/شکست restart یا خطای transition بدون جعل وضعیت موفق گزارش می‌شود.
 - [x] occurrenceهای `claimed` فقط نامزد بازیابی از مسیر claim اتمیک باقی می‌مانند؛ `dispatching` فقط نامزد reconciliation است و این supervisor هیچ‌گاه آن را replay یا settle نمی‌کند.
 - [x] تست‌های policy gate، process زنده، وضعیت نامعلوم، restart تأییدشده، replacement سالم، dispatch مبهم، تفکیک claimed/dispatching و پاسخ نامعتبر اضافه شدند.
-- وضعیت: کد و تست‌ها به branch ارسال شده‌اند؛ **تا سبزشدن Push و PR CI برای آخرین commit، تکمیل‌شده محسوب نمی‌شود.**
+- وضعیت: تکمیل و CI تأییدشده؛ commit `4295cef29b3673aad1c30903d1feceadac25c32f`، Push #320 و PR #321 هر دو موفق شدند؛ Domain contract tests (۱۱۰ تست)، TypeScript typecheck و production build سبز هستند.
 - محدودیت: این زیرگام orchestration و قرارداد supervisor را فراهم می‌کند، نه adapter اجرایی systemd/Windows Service/Android یا process manager نصب‌شده. adapter میزبان باید احراز کند process واقعاً متوقف است و restart idempotent را تضمین کند. توقف اجباری process زنده/هنگ، health monitor میزبان و recovery چندمیزبانه هنوز باقی‌اند.

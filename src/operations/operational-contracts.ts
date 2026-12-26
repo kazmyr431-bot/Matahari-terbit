@@ -33,7 +33,7 @@ export interface OperationalStateSnapshot {
 export type OperationalEventType =
   | "state.transitioned" | "health.observed" | "policy.evaluated"
   | "owner.rest.scheduled" | "owner.rest.completed" | "recovery.started"
-  | "recovery.completed" | "guard.alerted";
+  | "recovery.completed" | "guard.alerted" | "scheduler.reconciliation.settled";
 
 export type HealthStatus = "healthy" | "degraded" | "unhealthy" | "unknown";
 
@@ -162,7 +162,7 @@ export function createOperationalAuditEvent(
     || !["host", "agent", "service", "mission"].includes(event.subjectType)
     || !["state.transitioned", "health.observed", "policy.evaluated",
       "owner.rest.scheduled", "owner.rest.completed", "recovery.started",
-      "recovery.completed", "guard.alerted"].includes(event.eventType)) {
+      "recovery.completed", "guard.alerted", "scheduler.reconciliation.settled"].includes(event.eventType)) {
     throw new TypeError("Operational audit event does not match schema version 1.");
   }
   assertActor(event.actor);

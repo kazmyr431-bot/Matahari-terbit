@@ -11,8 +11,10 @@ import {
   type SchedulerStore,
 } from "../scheduler/scheduler-store.ts";
 import { planIntervalOccurrence } from "../scheduler/interval-planner.ts";
+import type { StoredExecution } from "./execution-store.ts";
+import { createOperationalAuditEvent, evaluateOperationalPolicy, type OperationalAuditEvent, type PolicyActionRequest } from "../operations/operational-contracts.ts";
 
-const SCHEMA_VERSION = 4;
+const SCHEMA_VERSION = 5;
 const DEFAULT_CONTROL = { enabled: false, mode: "manual" as const };
 
 type ScheduleRow = { snapshot_json: string };
@@ -248,6 +250,14 @@ export class SqliteSchedulerStore implements SchedulerStore {
         this.db.pragma("user_version = 4");
       });
       migrateV4.exclusive();
+      current = 4;
+    }
+    if (current === 4) {
+      const migrateV5 = this.db.transaction(() => {
+        this.db.exec("CREATE TABLE scheduler_reconciliation_audit (event_id TEXT PRIMARY KEY, occurrence_id TEXT NOT NULL UNIQUE, event_json TEXT NOT NULL) STRICT;");
+        this.db.pragma("user_version = 5");
+      });
+      migrateV5.exclusive();
     }
   }
 
@@ -591,6 +601,77 @@ export class SqliteSchedulerStore implements SchedulerStore {
       return next;
     });
     return cloneJson(settle.immediate());
+  }
+
+
+  async settleReconciledOccurrence(options: {
+    occurrenceId: string; execution: StoredExecution; settledAt: string;
+    policyRequest: PolicyActionRequest; auditEvent: OperationalAuditEvent;
+  }): Promise<{ occurrence: SchedulerOccurrence; auditEvent: OperationalAuditEvent }> {
+    this.assertOpen();
+    if (!options || typeof options.occurrenceId !== "string" || !options.occurrenceId.trim() || !isIsoDate(options.settledAt)) {
+      throw new TypeError("A valid occurrenceId and canonical settledAt are required.");
+    }
+    const settle = this.db.transaction(() => {
+      const row = this.db.prepare("SELECT snapshot_json, state, execution_id FROM scheduler_occurrences WHERE occurrence_id = ?")
+        .get(options.occurrenceId) as OccurrenceRow | undefined;
+      if (!row) throw new SchedulerStoreConflictError("Occurrence does not exist.");
+      const previous = deserializeOccurrence(row);
+      const execution = options.execution;
+      const terminal = ["succeeded", "failed", "cancelled"].includes(execution.status);
+      const matches = execution.projectId === previous.projectId && execution.workflowId === previous.workflowId
+        && execution.workflowVersionId === previous.workflowVersionId
+        && execution.idempotencyKey === previous.idempotencyKey
+        && JSON.stringify(execution.input) === JSON.stringify(previous.input)
+        && (!previous.executionId || previous.executionId === execution.executionId);
+      if (previous.state !== "reconciliation_required" || !terminal || !matches) {
+        throw new SchedulerStoreConflictError("Only a matching terminal execution can settle a quarantined occurrence.");
+      }
+      const request = options.policyRequest;
+      if (!request || request.actor?.kind !== "owner" || request.action !== "local_operation"
+        || request.requiredScope !== "scheduler:reconcile:settle"
+        || request.resource !== `scheduler/occurrence/${previous.occurrenceId}` || request.now !== options.settledAt) {
+        throw new SchedulerStoreConflictError("Owner settlement policy request is invalid.");
+      }
+      const decision = evaluateOperationalPolicy(request);
+      if (decision.decision !== "allow") throw new SchedulerStoreConflictError(`Owner settlement denied by policy: ${decision.reason}.`);
+      const expectedData = {
+        occurrenceId: previous.occurrenceId, executionId: execution.executionId,
+        executionStatus: execution.status, workflowId: previous.workflowId,
+        workflowVersionId: previous.workflowVersionId, idempotencyKey: previous.idempotencyKey,
+        policyRequestId: request.requestId,
+      };
+      const auditEvent = createOperationalAuditEvent(options.auditEvent);
+      if (auditEvent.eventType !== "scheduler.reconciliation.settled"
+        || auditEvent.actor.kind !== "owner" || auditEvent.actor.id !== request.actor.id
+        || auditEvent.subjectType !== "service" || auditEvent.subjectId !== previous.occurrenceId
+        || auditEvent.occurredAt !== options.settledAt || auditEvent.correlationId !== request.requestId
+        || auditEvent.policyVersion !== decision.policyVersion
+        || JSON.stringify(auditEvent.data) !== JSON.stringify(expectedData)) {
+        throw new SchedulerStoreConflictError("Settlement audit event does not match the authorized operation.");
+      }
+      const next: SchedulerOccurrence = {
+        ...previous, state: execution.status === "succeeded" ? "succeeded" : "failed",
+        executionId: execution.executionId, settledAt: options.settledAt, reconciliationRequiredAt: undefined,
+      };
+      const changed = this.db.prepare(`UPDATE scheduler_occurrences SET state = ?, snapshot_json = ?, execution_id = ?
+        WHERE occurrence_id = ? AND state = 'reconciliation_required'`)
+        .run(next.state, JSON.stringify(next), execution.executionId, previous.occurrenceId);
+      if (Number(changed.changes) !== 1) throw new SchedulerStoreConflictError("Occurrence changed before authorized settlement.");
+      this.db.prepare("INSERT INTO scheduler_reconciliation_audit (event_id, occurrence_id, event_json) VALUES (?, ?, ?)")
+        .run(auditEvent.eventId, previous.occurrenceId, JSON.stringify(auditEvent));
+      return { occurrence: next, auditEvent };
+    });
+    return cloneJson(settle.immediate());
+  }
+
+  async getReconciliationAuditEvent(eventId: string): Promise<OperationalAuditEvent | undefined> {
+    this.assertOpen();
+    const row = this.db.prepare("SELECT event_json FROM scheduler_reconciliation_audit WHERE event_id = ?")
+      .get(eventId) as { event_json: string } | undefined;
+    if (!row) return undefined;
+    try { return createOperationalAuditEvent(JSON.parse(row.event_json) as OperationalAuditEvent); }
+    catch (error) { throw new SchedulerStoreCorruptionError("A scheduler reconciliation audit event is unreadable.", { cause: error }); }
   }
 
   async listReconciliationRequired(limit = 100): Promise<SchedulerOccurrence[]> {

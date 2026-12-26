@@ -1,4 +1,5 @@
 import type { ExecutionStore, StoredExecution } from "../storage/execution-store.ts";
+import { createOperationalAuditEvent, evaluateOperationalPolicy } from "../operations/operational-contracts.ts";
 import type { SchedulerOccurrence, SchedulerStore } from "./scheduler-store.ts";
 
 export type SchedulerReconciliationStatus =
@@ -76,4 +77,44 @@ export async function inspectSchedulerReconciliation(
   }
 
   return results;
+}
+
+export class SchedulerSettlementAuthorizationError extends Error {
+  constructor(message: string) { super(message); this.name = "SchedulerSettlementAuthorizationError"; }
+}
+
+export async function settleVerifiedSchedulerReconciliation(options: {
+  schedulerStore: SchedulerStore; executionStore: ExecutionStore; occurrenceId: string;
+  ownerId: string; grantedScopes: string[]; eventId: string; correlationId: string; settledAt: string;
+}): Promise<{ occurrence: SchedulerOccurrence; auditEvent: import("../operations/operational-contracts.ts").OperationalAuditEvent }> {
+  if (!options.ownerId.trim() || !options.eventId.trim() || !options.correlationId.trim()
+    || !options.occurrenceId.trim() || !options.settledAt.endsWith("Z")
+    || Number.isNaN(Date.parse(options.settledAt))) throw new TypeError("Owner, occurrence, event, correlation and settlement time are required.");
+  const inspected = await inspectSchedulerReconciliation({ schedulerStore: options.schedulerStore, executionStore: options.executionStore });
+  const item = inspected.find((candidate) => candidate.occurrence.occurrenceId === options.occurrenceId);
+  if (!item || item.status !== "matched_terminal" || !item.execution) {
+    throw new SchedulerSettlementAuthorizationError("Occurrence has no verified matching terminal execution.");
+  }
+  const actor = { kind: "owner" as const, id: options.ownerId };
+  const policyRequest = {
+    schemaVersion: 1 as const, requestId: options.correlationId, actor, action: "local_operation" as const,
+    resource: `scheduler/occurrence/${options.occurrenceId}`, requiredScope: "scheduler:reconcile:settle",
+    grantedScopes: options.grantedScopes, privacyTier: "local_only" as const, now: options.settledAt,
+  };
+  const decision = evaluateOperationalPolicy(policyRequest);
+  if (decision.decision !== "allow") throw new SchedulerSettlementAuthorizationError(`Settlement denied: ${decision.reason}.`);
+  const execution = item.execution;
+  const auditEvent = createOperationalAuditEvent({
+    schemaVersion: 1, eventId: options.eventId, eventType: "scheduler.reconciliation.settled",
+    occurredAt: options.settledAt, actor, subjectType: "service", subjectId: options.occurrenceId,
+    correlationId: options.correlationId, policyVersion: decision.policyVersion,
+    data: {
+      occurrenceId: options.occurrenceId, executionId: execution.executionId, executionStatus: execution.status,
+      workflowId: execution.workflowId, workflowVersionId: execution.workflowVersionId,
+      idempotencyKey: execution.idempotencyKey ?? "", policyRequestId: options.correlationId,
+    },
+  });
+  return options.schedulerStore.settleReconciledOccurrence({
+    occurrenceId: options.occurrenceId, execution, settledAt: options.settledAt, policyRequest, auditEvent,
+  });
 }

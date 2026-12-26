@@ -1,4 +1,6 @@
 import type { JsonValue } from "../domain/workflow.ts";
+import type { StoredExecution } from "../storage/execution-store.ts";
+import type { OperationalAuditEvent, PolicyActionRequest } from "../operations/operational-contracts.ts";
 
 export type SchedulerMode = "manual" | "automatic";
 
@@ -103,5 +105,7 @@ export interface SchedulerStore {
   beginOccurrenceDispatch(options: BeginOccurrenceDispatchOptions): Promise<SchedulerOccurrence>;
   recordOccurrenceExecution(options: RecordOccurrenceExecutionOptions): Promise<SchedulerOccurrence>;
   settleOccurrence(options: SettleOccurrenceOptions): Promise<SchedulerOccurrence>;
+  settleReconciledOccurrence(options: { occurrenceId: string; execution: StoredExecution; settledAt: string; policyRequest: PolicyActionRequest; auditEvent: OperationalAuditEvent }): Promise<{ occurrence: SchedulerOccurrence; auditEvent: OperationalAuditEvent }>;
+  getReconciliationAuditEvent(eventId: string): Promise<OperationalAuditEvent | undefined>;
   listReconciliationRequired(limit?: number): Promise<SchedulerOccurrence[]>;
 }

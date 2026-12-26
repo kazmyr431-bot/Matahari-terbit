@@ -89,7 +89,7 @@
 | مرحله | خروجی مستقل | وابستگی/معیار پذیرش | وضعیت |
 |---|---|---|---|
 | O0 | قراردادهای نسخه‌دار health، event/audit، وضعیت عملیاتی و policy decision | قراردادهای TypeScript و تست‌های امنیتی/انتقال حالت پیاده‌سازی شدند؛ CI Push #194 و PR #195 سبز روی `b38539554a753b692ce2a490aa7ec63c925e7c79` | تکمیل‌شده (قرارداد پایه؛ نه سرویس‌های اجرایی) |
-| O1 | تکمیل reconciliation مجاز occurrence در ۵د-۳ | پس از O0؛ settlement فقط برای نتیجهٔ terminal تطبیق‌یافته، audit و concurrency test | برنامه‌ریزی‌شده |
+| O1 | تکمیل reconciliation مجاز occurrence در ۵د-۳ | settlement فقط برای نتیجهٔ terminal تطبیق‌یافته، policy scope مالک، audit اتمیک و concurrency test | در حال پیاده‌سازی؛ منتظر CI |
 | O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، restart recovery و عدم replay مبهم | برنامه‌ریزی‌شده |
 | O3 | مدیر عملیات مستقل از session مغز | mission supervisor، durable queue، checkpoint، timeout و بازیابی مأموریت | برنامه‌ریزی‌شده |
 | O4 | مدیر مدل‌ها و مسیریابی/failover | quota/health/latency/cost، privacy policy، circuit breaker و تست قطع provider | برنامه‌ریزی‌شده |
@@ -126,5 +126,5 @@
 در زمان نگارش این نقشه:
 - زیرگام‌های scheduler تا ۵د-۲ دارای کد و CI موفق روی commit `739b915fa1b20e2233ef765dde84b4c52da21a04` هستند.
 - O0 قرارداد پایه در `src/operations/operational-contracts.ts` و `tests/operational-contracts.test.mjs` پیاده‌سازی شده؛ Domain contract tests، TypeScript typecheck و production build در هر دو CI Push #194 و PR #195 روی commit `b38539554a753b692ce2a490aa7ec63c925e7c79` موفق‌اند. این milestone به معنی وجود health monitor، audit persistence یا policy service اجرایی نیست.
-- ۵د-۳ settlement مالک‌مجاز هنوز ساخته نشده است؛ O1 اکنون گام بعدی است.
+- ۵د-۳ settlement مالک‌مجاز در کد پیاده‌سازی شده و منتظر CI است؛ فقط نتیجهٔ terminal تطبیق‌یافته با policy scope مالک settle می‌شود و audit همراه تغییر وضعیت در یک تراکنش ثبت می‌شود.
 - daemon، worker pool، supervisor مأموریت، مدیر مدل‌ها، هماهنگ‌کنندهٔ آفلاین، دو نگهبان، Wake Controller و تعمیرکار در این سند طراحی/برنامه‌ریزی شده‌اند و قابلیت اجرایی تکمیل‌شده نیستند.

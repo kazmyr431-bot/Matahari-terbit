@@ -90,7 +90,7 @@
 |---|---|---|---|
 | O0 | قراردادهای نسخه‌دار health، event/audit، وضعیت عملیاتی و policy decision | قراردادهای TypeScript و تست‌های امنیتی/انتقال حالت پیاده‌سازی شدند؛ CI Push #194 و PR #195 سبز روی `b38539554a753b692ce2a490aa7ec63c925e7c79` | تکمیل‌شده (قرارداد پایه؛ نه سرویس‌های اجرایی) |
 | O1 | تکمیل reconciliation مجاز occurrence در ۵د-۳ | settlement فقط برای نتیجهٔ terminal تطبیق‌یافته، policy scope مالک، audit اتمیک و concurrency test | تکمیل‌شده (policy-scoped؛ CI سبز) |
-| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، نظارت worker و restart recovery بدون replay مبهم | O2-1 تا O2-5 تکمیل و CI سبز؛ O2-6a بازرسی read-only leaseهای منقضی تکمیل و CI سبز |
+| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، نظارت worker و restart recovery بدون replay مبهم | O2-1 تا O2-5 و O2-6a/O2-6b تکمیل و CI سبز؛ O2-6c هماهنگ‌کنندهٔ بازیابی کنترل‌شده در حال پیاده‌سازی |
 | O3 | مدیر عملیات مستقل از session مغز | mission supervisor، durable queue، checkpoint، timeout و بازیابی مأموریت | برنامه‌ریزی‌شده |
 | O4 | مدیر مدل‌ها و مسیریابی/failover | quota/health/latency/cost، privacy policy، circuit breaker و تست قطع provider | برنامه‌ریزی‌شده |
 | O5 | هماهنگ‌کنندهٔ آفلاین | مدل محلی از پیش آماده، محدودیت Local-only، تست قطع کامل اینترنت | برنامه‌ریزی‌شده |
@@ -190,3 +190,29 @@
 - مرز: این capability worker registry/heartbeat و graceful lifecycle است، نه process supervisor. عدم heartbeat علت قطعی مرگ نیست؛ هیچ kill/restart خودکار یا replay رخ نمی‌دهد.
 - محدودیت deployment: SQLite محلی برای یک میزبان مناسب است؛ این زیرگام ادعای worker registry توزیع‌شده، HA چندمیزبانه یا جایگزینی Redis/PostgreSQL را ندارد.
 - الگوی مرجع n8n: queue mode در n8n نقش main را از workerهای اجرا جدا می‌کند، امکان افزودن/حذف worker دارد و برای worker health endpointهای `/healthz` و `/healthz/readiness` را مستند کرده است. طلوع همین تفکیک control/execution و health visibility را با registry پایدار و heartbeat lease-based مستقل طراحی می‌کند؛ نه کد n8n را کپی می‌کند و نه فناوری Redis را بدون نیازسنجی تحمیل می‌کند. مرجع: https://docs.n8n.io/hosting/scaling/queue-mode/ (بخش Worker server و View running workers).
+
+
+## زیرگام O2-6c — هماهنگ‌کنندهٔ بازیابی کنترل‌شدهٔ Worker
+
+### تصمیم طراحی
+
+- registry و lease فقط سیگنال حضور هستند؛ انقضای heartbeat هرگز به‌تنهایی مجوز restart یا اثبات مرگ process نیست.
+- `runWorkerRecoverySupervisorTick` یک گذر محدود و غیرهم‌پوشان است که registry، inventory occurrenceهای منقضی و یک host-specific `WorkerProcessController` را هماهنگ می‌کند.
+- `WorkerProcessController.inspect` فقط در صورت مشاهدهٔ مستقل process manager/OS مجاز است `not_running` برگرداند. پاسخ `running` یا `unknown` fail-closed است و restart نمی‌کند.
+- قبل از هر بررسی/اقدام، callback سیاست مورداعتماد `isRecoveryAllowed` بررسی می‌شود. scheduled_rest و stopped باید از این مسیر false بدهند؛ در این حالت حتی process inspection هم انجام نمی‌شود.
+- restart با کلید پایدار `worker-recovery:{workerId}:{instanceId}` درخواست می‌شود تا retry پس از crash ناظر، process تکراری نسازد. adapter میزبان موظف است این کلید را idempotent نگه دارد.
+- process تازه خودش در startup یک `instanceId` نو در registry ثبت می‌کند؛ supervisor فقط پس از پاسخ موفق restart، incarnation قبلی را stopped می‌کند.
+- وجود incarnation سالم جایگزین برای همان worker منطقی، restart اضافی را مسدود می‌کند.
+
+### مرز اجرای مأموریت و side effect
+
+- restart worker به معنی replay کردن اجرای قبلی نیست.
+- occurrenceهای claimed فقط از مسیر claim اتمیک scheduler و پس از انقضای lease قابل دریافت مجدد هستند.
+- occurrenceهای dispatching مبهم فقط از مسیر reconciliation موجود پیگیری می‌شوند؛ این supervisor نه settle می‌کند و نه dispatch را دوباره اجرا می‌کند.
+- خطای host adapter، پاسخ نامعتبر یا خطای registry باید به‌صورت نتیجهٔ جدا گزارش شود؛ وضعیت موفقیت ساختگی ممنوع است.
+
+### محدودیت و کار بعدی
+
+این زیرگام قرارداد و هماهنگ‌کنندهٔ قابل‌آزمون است؛ هنوز adapter واقعی برای systemd، Windows Service، Android service یا container orchestrator نصب/پیاده‌سازی نشده است. process زنده اما hung، مانیتورینگ سلامت میزبان، backoff پایدار و recovery چندمیزبانه در گام‌های بعدی باقی می‌مانند. هیچ restart واقعی میزبان با تست mock ادعا نمی‌شود.
+
+**وضعیت:** در حال پیاده‌سازی تا عبور آخرین commit از Domain tests، TypeScript typecheck و production build در هر دو Push و PR CI.

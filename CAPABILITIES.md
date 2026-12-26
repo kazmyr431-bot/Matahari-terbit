@@ -589,5 +589,6 @@
 - [x] اجرای فوری tick نخست و زمان‌بندی tick بعدی پس از پایان tick قبلی؛ tickها هم‌پوشانی ندارند.
 - [x] توقف امن: جلوگیری از زمان‌بندی tickهای تازه و انتظار برای پایان tick جاری.
 - [x] گزارش خطای tick از طریق callback؛ خطای گذرای tick یا callback گزارش خطا، خود حلقه را متوقف نمی‌کند.
-- [ ] heartbeat، backpressure سراسری، shutdown میزبان/فرایند با supervisor و restart recovery هنوز پیاده‌سازی نشده‌اند.\n- [x] Domain tests، TypeScript typecheck و production build در Push #228 و PR #229 روی commit `7058d35ea92af45c136bb0c2f88532e157bfee40` موفق شدند.
+- [ ] heartbeat، backpressure سراسری، shutdown میزبان/فرایند با supervisor و restart recovery هنوز پیاده‌سازی نشده‌اند.
+- [x] Domain tests، TypeScript typecheck و production build در Push #228 و PR #229 روی commit `7058d35ea92af45c136bb0c2f88532e157bfee40` موفق شدند.
 - محدودیت: توقف graceful اجرای جاری را لغو اجباری نمی‌کند؛ handlerها و side effect خارجی باید طبق قرارداد خود خاتمه یابند یا reconciliation شوند. این حلقه به‌تنهایی daemon چندمیزبانه یا watchdog نیست.

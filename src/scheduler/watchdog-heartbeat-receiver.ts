@@ -6,6 +6,7 @@ import {
   type WatchdogSignatureFailure,
 } from "./watchdog-authentication.ts";
 import type { WatchdogRegistryStore } from "../storage/watchdog-registry-store.ts";
+import type { WatchdogIngressFailureReason, WatchdogIngressFailureTelemetry } from "./watchdog-ingress-telemetry.ts";
 
 export type WatchdogHeartbeatReceiveResult =
   | { accepted: true; serverId: string; guardId: string; instanceId: string; role: string; sequence: number; keyId: string; nonce: string; acceptedAt: string }
@@ -19,6 +20,7 @@ export interface WatchdogHeartbeatReceiverOptions {
   maxSignatureLifetimeMs?: number;
   clockSkewMs?: number;
   now?: () => string;
+  ingressTelemetry?: WatchdogIngressFailureTelemetry;
 }
 
 /** Authenticates signed envelopes before persisting the observation and its audit row atomically. */
@@ -29,6 +31,7 @@ export class WatchdogHeartbeatReceiver {
   private readonly maxSignatureLifetimeMs: number;
   private readonly clockSkewMs: number;
   private readonly now: () => string;
+  private readonly ingressTelemetry?: WatchdogIngressFailureTelemetry;
 
   constructor(options: WatchdogHeartbeatReceiverOptions) {
     if (!options || !options.registry || typeof options.registry.acceptHeartbeat !== "function") throw new TypeError("A watchdog registry is required.");
@@ -42,6 +45,7 @@ export class WatchdogHeartbeatReceiver {
     this.registry = options.registry;
     this.resolvePublicKey = options.resolvePublicKey;
     this.now = options.now ?? (() => new Date().toISOString());
+    this.ingressTelemetry = options.ingressTelemetry;
   }
 
   async receive(envelope: SignedWatchdogHeartbeat): Promise<WatchdogHeartbeatReceiveResult> {
@@ -50,7 +54,10 @@ export class WatchdogHeartbeatReceiver {
       envelope, resolvePublicKey: this.resolvePublicKey, now: receivedAt,
       maxLifetimeMs: this.maxSignatureLifetimeMs, clockSkewMs: this.clockSkewMs,
     });
-    if (!verification.ok) return { accepted: false, stage: "authentication", reason: verification.reason };
+    if (!verification.ok) {
+      this.recordFailure(verification.reason, receivedAt);
+      return { accepted: false, stage: "authentication", reason: verification.reason };
+    }
     try {
       const stored = await this.registry.acceptHeartbeat({
         heartbeat: verification.heartbeat, receivedAt, maxAgeMs: this.maxHeartbeatAgeMs,
@@ -64,7 +71,16 @@ export class WatchdogHeartbeatReceiver {
       };
     } catch {
       // Never expose SQL errors, database paths, key material or the original envelope.
+      this.recordFailure("registry_rejected", receivedAt);
       return { accepted: false, stage: "registry", reason: "rejected" };
+    }
+  }
+
+  private recordFailure(reason: WatchdogIngressFailureReason, receivedAt: string): void {
+    try {
+      this.ingressTelemetry?.record(reason, Date.parse(receivedAt));
+    } catch {
+      // Telemetry must never change the fail-closed authentication/registry result.
     }
   }
 }

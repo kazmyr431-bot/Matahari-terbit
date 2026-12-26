@@ -168,7 +168,11 @@ export async function runWorkerRecoverySupervisorTick(options: {
       items.push({ ...base, disposition: "restart_error", reason: error instanceof Error ? error.message : "Process restart failed." });
       continue;
     }
-    if (!restart || typeof restart !== "object" || !("status" in restart)) {\n      items.push({ ...base, disposition: "restart_error", reason: "Process controller returned an invalid restart result." });\n      continue;\n    }\n    if (restart.status === "failed") {
+    if (!restart || typeof restart !== "object" || !("status" in restart)) {
+      items.push({ ...base, disposition: "restart_error", reason: "Process controller returned an invalid restart result." });
+      continue;
+    }
+    if (restart.status === "failed") {
       items.push({ ...base, disposition: "restart_failed", reason: restart.reason });
       continue;
     }

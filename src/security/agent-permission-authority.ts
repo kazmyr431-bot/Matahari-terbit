@@ -39,7 +39,9 @@ const LEVELS: readonly AgentAccessLevel[] = ["minimal", "limited", "standard", "
 function nonEmpty(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= 256;
 }
-function isAgentPermission(value: unknown): value is AgentPermission {\n  return typeof value === "string" && (AGENT_PERMISSIONS as readonly string[]).includes(value);\n}\nfunction validTimestamp(value: unknown): value is string {
+function isAgentPermission(value: unknown): value is AgentPermission {
+  return typeof value === "string" && (AGENT_PERMISSIONS as readonly string[]).includes(value);
+}\nfunction validTimestamp(value: unknown): value is string {
   return typeof value === "string" && Number.isFinite(Date.parse(value))
     && new Date(Date.parse(value)).toISOString() === value;
 }
@@ -218,6 +220,7 @@ export class SqliteAgentAuthorityStore {
   }
   setDenied(owner: VerifiedOwnerContext, agentId: string, permission: AgentPermission, denied: boolean, expectedRevision: number, occurredAt: string): StoredAgentAuthority {
     this.assertOpen(); requireOwner(owner); validTimestamp(occurredAt, "occurredAt");
+    if (!isAgentPermission(permission)) throw new TypeError("permission is invalid.");
     return this.mutate(owner, agentId, expectedRevision, occurredAt, denied ? "permission.denied" : "permission.undenied", { permission }, profile => {
       profile.deniedPermissions = denied
         ? [...new Set([...profile.deniedPermissions, permission])]

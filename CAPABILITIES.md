@@ -627,5 +627,5 @@
 - [x] قرارداد listExpiredOccurrences برای مشاهدهٔ occurrenceهای فعال با lease منقضی‌شده تعریف شد.
 - [x] پیاده‌سازی SQLite فقط وضعیت‌های claimed و dispatching را با ترتیب انقضای lease و سقف تعداد برمی‌گرداند.
 - [x] این مسیر صرفاً مشاهده‌ای است و هیچ occurrence را reclaim، settle یا quarantine نمی‌کند.
-- [ ] آزمون‌های Domain، typecheck، build و CI Push/PR در انتظار تأیید هستند.
+- [x] Domain contract tests، TypeScript typecheck و production build در CI Push #260 و PR #261 روی commit `4c0016efaa039119ae5735a1d0abaee23c8c5c5f` همگی موفق شدند؛ O2-4a تکمیل و CI تأییدشده است.
 - محدودیت: انقضای lease به‌تنهایی مرگ قطعی worker یا توقف اجرای خارجی را اثبات نمی‌کند؛ این API فقط ورودی مشاهده‌ای برای supervisor آینده است.

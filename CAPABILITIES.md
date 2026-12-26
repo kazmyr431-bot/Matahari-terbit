@@ -1019,3 +1019,9 @@
 - معیار پذیرش: قطع اینترنت، توقف provider، timeout، quota، خرابی credential، crash مدل آنلاین، بازگشت تدریجی provider، health check کاذب، خرابی مدل آفلاین، قطع برق/منابع و اجرای side effect در لحظهٔ سوییچ؛ همه باید بدون گم‌شدن checkpoint و بدون replay ناامن آزموده شوند.
 - وضعیت: نیازمندی تکمیلی؛ Brain Router، Health Monitor، Failover Controller و hand-back اجرایی هنوز پیاده‌سازی و CI-تأیید نشده‌اند.
 - سند معماری: `docs/architecture/BRAIN_ROUTING_AND_FAILOVER.md`؛ شامل state machine و معیارهای takeover/hand-back.
+
+### O2-7b follow-up — cryptographic heartbeat authentication (partial implementation)
+- Added an Ed25519 signed-heartbeat envelope with fixed algorithm, identity-bound payload, key ID, random nonce, bounded issue/expiry window and fail-closed verification: `src/scheduler/watchdog-authentication.ts`.
+- Added cryptographic tests for valid signatures, tampering, wrong/revoked keys, bounded key-rotation overlap, expiry/future timestamps, malformed messages and key-service outage: `tests/watchdog-authentication.test.mjs`.
+- Status: code and tests committed; **not yet CI-verified**. The key resolver is an integration boundary only; no Vault/OS-keystore provisioning, TLS/mTLS transport, receiver-to-SQLite transaction, audit event integration or running guard daemon is implemented. This slice does not authorize recovery and does not establish 20-day availability.
+- Research and security limits: `docs/architecture/WATCHDOG_AUTHENTICATION_TRANSPORT.md`.

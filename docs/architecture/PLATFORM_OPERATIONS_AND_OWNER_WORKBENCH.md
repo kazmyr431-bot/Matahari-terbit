@@ -127,3 +127,25 @@ Monitor managers, watchdogs, offline model, agents, credits/budgets, projects, w
 - Non-cooperative handlers require process isolation and host supervision; never claim safe forced termination outside an owned process boundary.
 - Defend owned assets; do not hack back into third-party infrastructure.
 - Model is not the root of trust. Policy, identity, vault, audit, watchdog and emergency stop remain outside model control.
+
+
+## 12. Capability Hub — نه صرفاً انبار پروژه
+
+مرکز مرکزی باید یک سکوی modular capability باشد که نیازهای هر عامل را از ابزارهای نصب‌شده، connectorها، مهارت‌ها، محیط‌های مجازی و سرویس‌های قابل اتصال تأمین کند. این مرکز از repoهای عامل‌ها جداست و شامل این بخش‌هاست:
+
+1. **Capability Catalog / Marketplace:** کاتالوگ قابل جست‌وجوی connector، API، Git provider، مرورگر، Linux/PC/Android lab، ابزار تست/debug/security، رسانه، شبکه اجتماعی، CRM، database، backup، skill، template و deployment pack. هر بسته manifest امضاشده، نسخه، مجوزهای درخواستی، dependency، سازگاری، هزینه، sandbox و health check دارد.
+2. **Connector Factory:** adapter استاندارد برای سرویس‌هایی که طلوع مستقیماً ندارد؛ مانند GitHub، ایمیل، پیام‌رسان، CRM یا cloud. نصب connector و اعطای دسترسی به داده/حساب دو مرحلهٔ مستقل‌اند. provider-specific implementation پشت API پایدار پنهان می‌شود.
+3. **Private Secret Vault:** اتاق محرمانه‌ای جدا از این Hub و از تمام repoها و حافظه‌ها. اسرار با encryption/KMS، rotation، expiry و revocation نگهداری می‌شوند. عامل secret خام نمی‌بیند؛ credential broker آن را فقط هنگام اجرای ابزار مجاز تزریق می‌کند. logها فقط شناسه و audit event را ثبت می‌کنند، نه مقدار secret.
+4. **Lab & Workbench:** محیط‌های Linux، PC/desktop مجازی، مرورگر قابل مشاهده، Android emulator و device lab؛ snapshot/restore، تست UI، debug، شبکه، log، visual/accessibility/performance/security test.
+5. **Agent Feedback & Governance Ledger:** دفترچهٔ append-only برای نقد مدیر/عامل، گزارش مشکل، پیشنهاد جایگزینی، ارزیابی، شواهد، پاسخ و تصمیم. عامل حق نقد آزاد دارد؛ عزل مدیر فقط با فرایند مستقل و معیارهای ازپیش‌تعریف‌شده و تأیید مالک/جانشینی که مالک قبلاً تصویب کرده است.
+6. **Project Warehouse:** انبار artifactهای نهایی با source commit، نسخه، provenance، SBOM، گزارش تست، preview، مجوز، اسناد و rollback؛ جدا از repoهای خصوصی عامل‌ها.
+
+### Modular lifecycle
+- هر capability یک package مستقل با manifest و API/contract نسخه‌دار باشد.
+- dependency graph، semantic versioning، compatibility checks، migrations، feature flags، resource quotas و sandboxing اجباری‌اند.
+- نصب/ارتقا/حذف ابتدا در staging و با contract/integration tests بررسی شود؛ حذف باید مصرف‌کنندگان را شناسایی و جایگزین/migration لازم را اجرا کند.
+- rollout مرحله‌ای، health gate، canary و rollback فراهم شود.
+- هدف این است که افزودن یا حذف یک capability نیازمند تغییر بخش‌های نامرتبط نباشد؛ این استقلال با قراردادهای پایدار و تست اثبات می‌شود، نه با فرض.
+
+### Special device capability requests
+عامل کنترل گوشی می‌تواند capability لازم را درخواست کند، اما Hub فقط مسیرهای رسمی و مجاز Android را فعال می‌کند. Unlock از مسیر رسمی احراز هویت سیستم‌عامل و با حضور/تأیید مالک انجام می‌شود؛ PIN/password/biometric استخراج، ذخیره یا دور زده نمی‌شود.

@@ -643,6 +643,15 @@
 - [x] Domain contract tests، TypeScript typecheck و production build در CI Push #260 و PR #261 روی commit `4c0016efaa039119ae5735a1d0abaee23c8c5c5f` همگی موفق شدند؛ O2-4a تکمیل و CI تأییدشده است.
 - محدودیت: انقضای lease به‌تنهایی مرگ قطعی worker یا توقف اجرای خارجی را اثبات نمی‌کند؛ این API فقط ورودی مشاهده‌ای برای supervisor آینده است.
 
+## زیرگام O2-4b — ارزیابی قطعیِ مسیر رسیدگی به lease منقضی
+
+- [x] افزودن تابع خالص `assessExpiredOccurrence` برای طبقه‌بندی مشاهدهٔ منقضی‌شده بدون تغییر state.
+- [x] تفکیک `claimed` به نامزد بازیابی از مسیر claim اتمیک و `dispatching` به نامزد reconciliation؛ هیچ replay یا تغییری در این تابع انجام نمی‌شود.
+- [x] اعتبارسنجی timestampهای canonical UTC، وضعیت فعال و منقضی‌شدن واقعی lease.
+- [x] آزمون‌های واحد برای دو مسیر، عدم تغییر ورودی و رد ورودی نامعتبر.
+- [x] Domain contract tests، TypeScript typecheck و production build در هر دو CI Push #270 و PR #271 روی commit `2c1b7d06d0a29b6853d3c0f6e14d0f62bb1f5369` موفق شدند؛ O2-4b تکمیل و CI تأییدشده است.
+- محدودیت: این ارزیابی snapshot-based است؛ هر اقدام بعدی باید در store با شرط اتمیک و دادهٔ تازه بازاعتبارسنجی شود. نامزد بودن claimed تضمین نمی‌کند worker واقعاً مرده است.
+
 ## زیرگام O2-5 — Backpressure سراسری و سقف پایدار اجرای هم‌زمان
 
 - [x] افزودن تنظیم پایدار `maxActiveOccurrences` به کنترل scheduler با مقدار پیش‌فرض ۳۲ و بازهٔ معتبر ۱ تا ۱۰۲۴.
@@ -654,12 +663,4 @@
 - محدودیت: سقف فقط برای workerهایی سراسری است که از همان فایل SQLite محلی و تراکنش‌های آن استفاده می‌کنند؛ اشتراک فایل SQLite روی filesystem شبکه‌ای یا چند میزبان پشتیبانی/تضمین نمی‌شود. این قابلیت rate limit زمانی، quota منابع CPU/RAM، سقف backlog یا محدودیت per-project/per-provider نیست.
 - امنیت: تغییر این سقف باید از مسیر server-side مورداعتماد و با مجوز مالک انجام شود؛ این زیرگام endpoint احراز هویت یا پنل مدیریتی اضافه نمی‌کند.
 
-## زیرگام O2-4b — ارزیابی قطعیِ مسیر رسیدگی به lease منقضی
-
-- [x] افزودن تابع خالص `assessExpiredOccurrence` برای طبقه‌بندی مشاهدهٔ منقضی‌شده بدون تغییر state.
-- [x] تفکیک `claimed` به نامزد بازیابی از مسیر claim اتمیک و `dispatching` به نامزد reconciliation؛ هیچ replay یا تغییری در این تابع انجام نمی‌شود.
-- [x] اعتبارسنجی timestampهای canonical UTC، وضعیت فعال و منقضی‌شدن واقعی lease.
-- [x] آزمون‌های واحد برای دو مسیر، عدم تغییر ورودی و رد ورودی نامعتبر.
-- [x] Domain contract tests، TypeScript typecheck و production build در هر دو CI Push #270 و PR #271 روی commit `2c1b7d06d0a29b6853d3c0f6e14d0f62bb1f5369` موفق شدند؛ O2-4b تکمیل و CI تأییدشده است.
-- محدودیت: این ارزیابی snapshot-based است؛ هر اقدام بعدی باید در store با شرط اتمیک و دادهٔ تازه بازاعتبارسنجی شود. نامزد بودن claimed تضمین نمی‌کند worker واقعاً مرده است.
 

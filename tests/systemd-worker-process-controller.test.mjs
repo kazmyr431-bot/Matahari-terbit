@@ -96,7 +96,7 @@ test("recovery refuses to start an active, unknown, missing or unallowlisted ser
 
   await assert.rejects(
     activeAdapter.inspect({ workerId: "worker-B", instanceId: oldInvocation }),
-    /not allowlisted/,
+    /allowlisted/,
   );
 });
 

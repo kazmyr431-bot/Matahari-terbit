@@ -90,7 +90,7 @@
 |---|---|---|---|
 | O0 | قراردادهای نسخه‌دار health، event/audit، وضعیت عملیاتی و policy decision | قراردادهای TypeScript و تست‌های امنیتی/انتقال حالت پیاده‌سازی شدند؛ CI Push #194 و PR #195 سبز روی `b38539554a753b692ce2a490aa7ec63c925e7c79` | تکمیل‌شده (قرارداد پایه؛ نه سرویس‌های اجرایی) |
 | O1 | تکمیل reconciliation مجاز occurrence در ۵د-۳ | settlement فقط برای نتیجهٔ terminal تطبیق‌یافته، policy scope مالک، audit اتمیک و concurrency test | تکمیل‌شده (policy-scoped؛ CI سبز) |
-| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، نظارت worker و restart recovery بدون replay مبهم | O2-1 تا O2-5 تکمیل و CI سبز؛ O2-6a بازرسی read-only leaseهای منقضی در انتظار CI |
+| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، نظارت worker و restart recovery بدون replay مبهم | O2-1 تا O2-5 تکمیل و CI سبز؛ O2-6a بازرسی read-only leaseهای منقضی تکمیل و CI سبز |
 | O3 | مدیر عملیات مستقل از session مغز | mission supervisor، durable queue، checkpoint، timeout و بازیابی مأموریت | برنامه‌ریزی‌شده |
 | O4 | مدیر مدل‌ها و مسیریابی/failover | quota/health/latency/cost، privacy policy، circuit breaker و تست قطع provider | برنامه‌ریزی‌شده |
 | O5 | هماهنگ‌کنندهٔ آفلاین | مدل محلی از پیش آماده، محدودیت Local-only، تست قطع کامل اینترنت | برنامه‌ریزی‌شده |
@@ -173,6 +173,6 @@
 - [x] ارائهٔ گزارش محدود با شمار نامزدهای `claim_recovery_candidate` و `dispatch_reconciliation_candidate`، جزئیات occurrence و خلاصهٔ هر worker شامل تعداد و قدیمی‌ترین انقضای lease.
 - [x] اعتبارسنجی timestamp canonical UTC و limit در بازهٔ ۱ تا ۱۰٬۰۰۰؛ خروجی workerها بر اساس شناسه مرتب می‌شود.
 - [x] تست‌های گزارش خالی، گروه‌بندی چند worker، تفکیک مسیرها، انتقال limit و ورودی نامعتبر اضافه شدند.
-- وضعیت: کد و تست اضافه شده‌اند؛ منتظر CI نهایی هستیم و هنوز تکمیل‌شده اعلام نمی‌شود.
+- وضعیت: تکمیل و CI تأییدشده؛ commit `4697a5b41a0bfe0e3d6e8a809028cebd64a5cc40`، Push #297 و PR #298 هر دو موفق شدند؛ Domain tests، TypeScript typecheck و production build سبز هستند.
 - مرز ایمنی: inspection فقط‌خواندنی است؛ نه مرگ process را اثبات می‌کند و نه state را تغییر می‌دهد. reclaim فقط از claim اتمیک، و dispatch مبهم فقط از reconciliation موجود قابل پیگیری است؛ replay کورکورانه ممنوع است.
 - محدودیت: هنوز worker registry/heartbeat مستقل، process supervisor، توقف/راه‌اندازی مجدد process، تشخیص میزبان خاموش یا recovery پس از restart پیاده‌سازی نشده است.

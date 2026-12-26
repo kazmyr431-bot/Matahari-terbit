@@ -4,6 +4,11 @@
 
 The first executable O2-7b contract slice is implemented in `src/scheduler/watchdog-protocol.ts` and tested in `tests/watchdog-protocol.test.mjs`.
 
+- Commit: `d9ea8fc534f78cb3c6d3415083ab6a1747738f98`.
+- Push CI: https://github.com/kazmyr431-bot/Matahari-terbit/actions/runs/52004728545 — success.
+- Pull-request CI: https://github.com/kazmyr431-bot/Matahari-terbit/actions/runs/52004733584 — success.
+- Domain test suite: 130 passed, 0 failed; TypeScript typecheck and production build passed.
+
 This is **not** a deployment of two running watchdog services. It is a pure, fail-closed topology and heartbeat protocol that later host adapters, durable storage and the wake controller can consume. Heartbeat sequence watermarks are supplied by the caller and must be persisted by the future receiver/store integration before production use.
 
 ## Reference review and selected pattern

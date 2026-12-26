@@ -1099,3 +1099,15 @@ Implementation slice: src/security/agent-permissions.ts and tests/agent-permissi
 - CI verified on e0028de062f60f0da3b3ee7e8ecc8420effe654f: Push 52017857914 and PR 52017864027 both succeeded with 184/184 domain tests, TypeScript typecheck and production build.
 - Not yet implemented: durable profile storage, authenticated owner grant/revoke API, owner UI, audit integration, wiring every tool/connector/device enforcement point, Android native adapter and real-device background tests.
 - Design: docs/architecture/AGENT_PERMISSION_MODEL.md. Research: OWASP Authorization Cheat Sheet and Android runtime/background execution documentation.
+
+
+### O2-8b — numeric per-agent authority and durable owner policy store
+
+- Added an integer authority setting from 0–100 for every agent, with all 101 values mapped deterministically to the documented preset ranges. 0% is a hard no-execution state; 100% remains bounded by explicit owner delegation, sensitive approvals and platform limits.
+- Added a SQLite-backed owner-scoped profile store with WAL, synchronous FULL, optimistic revision checks, atomic profile/audit updates, and append-only audit-table triggers.
+- Added owner-scoped grant, revoke, explicit-deny and numeric-authority mutations. Reads and writes require a verified owner context supplied by trusted server-side authentication middleware; the store does not implement login or session issuance.
+- Fixed the evaluator so future-dated grants cannot become active before their grant timestamp.
+- Tests cover 0–100 mapping, 0% hard denial, sensitive-action boundaries, persistence after reopen, owner isolation, verified-context rejection, stale revision conflicts, grants/revocation, explicit deny and audit triggers.
+- Status: implementation committed; CI verification is pending until both Push and Pull Request workflows for the final code/documentation commit complete successfully.
+- Not yet implemented: owner login/MFA/CSRF or HTTP control plane, UI slider, complete PEP wiring across every tool/connector/file/browser/terminal/device path, credential broker, cryptographic audit anchoring, OS permission synchronization or Android companion integration.
+- Design and constraints: `docs/architecture/AGENT_AUTHORITY_STORE.md` and `docs/architecture/AGENT_PERMISSION_MODEL.md`. Research: OWASP Authorization and Authorization Patterns Cheat Sheets; official SQLite transaction and WAL documentation.

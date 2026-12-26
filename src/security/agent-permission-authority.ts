@@ -45,6 +45,9 @@ function isAgentPermission(value: unknown): value is AgentPermission {
   return typeof value === "string" && Number.isFinite(Date.parse(value))
     && new Date(Date.parse(value)).toISOString() === value;
 }
+function assertTimestamp(value: unknown, label: string): asserts value is string {
+  if (!validTimestamp(value)) throw new TypeError(label + " must be a canonical ISO-8601 UTC timestamp.");
+}
 export function accessLevelForPercent(percent: number): AgentAccessLevel {
   if (!Number.isInteger(percent) || percent < 0 || percent > 100) {
     throw new RangeError("accessPercent must be an integer between 0 and 100.");
@@ -178,7 +181,7 @@ export class SqliteAgentAuthorityStore {
     return this.read(owner.ownerId, agentId);
   }
   create(owner: VerifiedOwnerContext, profile: AgentAuthorityProfile, occurredAt: string): StoredAgentAuthority {
-    this.assertOpen(); requireOwner(owner); validTimestamp(occurredAt, "occurredAt"); validateProfile(profile);
+    this.assertOpen(); requireOwner(owner); assertTimestamp(occurredAt, "occurredAt"); validateProfile(profile);
     const snapshot = clone({ ...profile, version: 1 });
     return this.db.transaction(() => {
       const exists = this.read(owner.ownerId, snapshot.agentId);
@@ -190,14 +193,14 @@ export class SqliteAgentAuthorityStore {
     }).immediate();
   }
   setAccessPercent(owner: VerifiedOwnerContext, agentId: string, percent: number, expectedRevision: number, occurredAt: string): StoredAgentAuthority {
-    this.assertOpen(); requireOwner(owner); validTimestamp(occurredAt, "occurredAt");
+    this.assertOpen(); requireOwner(owner); assertTimestamp(occurredAt, "occurredAt");
     const level = accessLevelForPercent(percent);
     return this.mutate(owner, agentId, expectedRevision, occurredAt, "authority.changed", { accessPercent: percent }, profile => {
       profile.accessPercent = percent; profile.accessLevel = level;
     });
   }
   grant(owner: VerifiedOwnerContext, agentId: string, grant: AgentPermissionGrant, expectedRevision: number, occurredAt: string): StoredAgentAuthority {
-    this.assertOpen(); requireOwner(owner); validTimestamp(occurredAt, "occurredAt");
+    this.assertOpen(); requireOwner(owner); assertTimestamp(occurredAt, "occurredAt");
     if (!grant || typeof grant !== "object" || !isAgentPermission(grant.permission) || grant.grantedBy !== "owner" || !nonEmpty(grant.resourceId)
       || !validTimestamp(grant.grantedAt) || (grant.expiresAt !== undefined && (!validTimestamp(grant.expiresAt) || Date.parse(grant.expiresAt) <= Date.parse(grant.grantedAt)))) {
       throw new TypeError("Owner permission grant is invalid.");
@@ -212,14 +215,14 @@ export class SqliteAgentAuthorityStore {
     });
   }
   revoke(owner: VerifiedOwnerContext, agentId: string, permission: AgentPermission, resourceId: string, expectedRevision: number, occurredAt: string): StoredAgentAuthority {
-    this.assertOpen(); requireOwner(owner); validTimestamp(occurredAt, "occurredAt");
+    this.assertOpen(); requireOwner(owner); assertTimestamp(occurredAt, "occurredAt");
     if (!isAgentPermission(permission) || !nonEmpty(resourceId)) throw new TypeError("permission and resourceId are required.");
     return this.mutate(owner, agentId, expectedRevision, occurredAt, "permission.revoked", { permission, resourceId }, profile => {
       profile.grants = profile.grants.filter(item => !(item.permission === permission && item.resourceId === resourceId));
     });
   }
   setDenied(owner: VerifiedOwnerContext, agentId: string, permission: AgentPermission, denied: boolean, expectedRevision: number, occurredAt: string): StoredAgentAuthority {
-    this.assertOpen(); requireOwner(owner); validTimestamp(occurredAt, "occurredAt");
+    this.assertOpen(); requireOwner(owner); assertTimestamp(occurredAt, "occurredAt");
     if (!isAgentPermission(permission)) throw new TypeError("permission is invalid.");
     return this.mutate(owner, agentId, expectedRevision, occurredAt, denied ? "permission.denied" : "permission.undenied", { permission }, profile => {
       profile.deniedPermissions = denied

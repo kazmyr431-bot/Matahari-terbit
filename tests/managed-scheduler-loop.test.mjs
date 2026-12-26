@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { startManagedSchedulerLoop } from "../src/scheduler/managed-scheduler-loop.ts";
 
-function options(overrides: Partial<ManagedSchedulerLoopOptions> = {}): ManagedSchedulerLoopOptions {
+function options(overrides = {}) {
   return {
     schedulerStore: {},
     executionStore: {},
@@ -18,7 +18,7 @@ function options(overrides: Partial<ManagedSchedulerLoopOptions> = {}): ManagedS
   };
 }
 
-async function waitFor(predicate: () => boolean, timeoutMs = 1_000): Promise<void> {
+async function waitFor(predicate, timeoutMs = 1_000) {
   const deadline = Date.now() + timeoutMs;
   while (!predicate()) {
     if (Date.now() >= deadline) throw new Error("Timed out waiting for scheduler loop condition.");
@@ -52,13 +52,13 @@ test("managed loop never overlaps ticks and stops future scheduling", async () =
 });
 
 test("stop waits for an in-flight tick before reporting stopped", async () => {
-  let release: (() => void) | undefined;
-  let started: (() => void) | undefined;
-  const tickStarted = new Promise<void>((resolve) => { started = resolve; });
+  let release;
+  let started;
+  const tickStarted = new Promise((resolve) => { started = resolve; });
   const loop = startManagedSchedulerLoop(options({
     runTick: async () => {
       started?.();
-      await new Promise<void>((resolve) => { release = resolve; });
+      await new Promise((resolve) => { release = resolve; });
       return { workerId: "loop-test", claimed: 0, completedDispatches: 0, dispatchErrors: 0, items: [] };
     },
   }));
@@ -73,7 +73,7 @@ test("stop waits for an in-flight tick before reporting stopped", async () => {
 
 test("a transient tick error is reported and a later tick still runs", async () => {
   let calls = 0;
-  const errors: unknown[] = [];
+  const errors = [];
   const loop = startManagedSchedulerLoop(options({
     runTick: async () => {
       calls += 1;
@@ -86,6 +86,6 @@ test("a transient tick error is reported and a later tick still runs", async () 
   await waitFor(() => calls >= 2);
   await loop.stop();
   assert.equal(errors.length, 1);
-  assert.equal((errors[0] as Error).message, "temporary store failure");
+  assert.equal(errors[0].message, "temporary store failure");
   assert.equal(loop.getState(), "stopped");
 });

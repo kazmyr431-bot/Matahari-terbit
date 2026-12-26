@@ -59,7 +59,7 @@ export function startManagedSchedulerLoop(
   const clock = options.now ?? (() => new Date());
   const registry = options.workerRegistry;
   const instanceId = registry
-    ? (options.workerInstanceId ?? randomUUID())
+    ? (options.workerInstanceId ?? process.env.INVOCATION_ID ?? randomUUID())
     : options.workerInstanceId;
   const workerLeaseMs = options.workerLeaseMs ?? 15_000;
   const workerHeartbeatIntervalMs = options.workerHeartbeatIntervalMs ?? Math.floor(workerLeaseMs / 3);

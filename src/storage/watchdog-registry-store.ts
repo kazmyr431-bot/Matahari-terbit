@@ -1,5 +1,5 @@
 import Database from "better-sqlite3";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import {
   assessServerWatchdogTopology,
   type ServerWatchdogTopology,
@@ -195,7 +195,7 @@ export class SqliteWatchdogRegistryStore implements WatchdogRegistryStore {
           INSERT INTO watchdog_security_audit_events
             (event_id, event_type, outcome, server_id, guard_id, instance_id, role, sequence, key_id, nonce_sha256, occurred_at)
           VALUES (?, 'watchdog.heartbeat.accepted', 'accepted', ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(randomUUID(), h.serverId, h.guardId, h.instanceId, h.role, h.sequence, options.audit.keyId,
+        `).run(options.audit.eventId, h.serverId, h.guardId, h.instanceId, h.role, h.sequence, options.audit.keyId,
           createHash("sha256").update(options.audit.nonce, "utf8").digest("hex"), options.receivedAt);
       }
       const row = this.db.prepare("SELECT * FROM watchdog_heartbeats WHERE server_id = ? AND guard_id = ?").get(h.serverId, h.guardId) as Record<string, unknown>;

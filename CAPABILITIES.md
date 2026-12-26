@@ -1033,3 +1033,13 @@
 - Added `tests/watchdog-heartbeat-receiver.test.mjs` covering accepted signed ingress, replay, tampering, unknown/revoked key, unregistered identity, expiry, stale data and registry outage.
 - Design/research/limitations: `docs/architecture/WATCHDOG_AUTHENTICATED_INGRESS.md`.
 - Status: code and tests committed; CI verification pending. This is not a network listener or deployed TLS/mTLS. No Vault/OS-keystore, durable security audit ledger, real guard daemons or recovery authority are included. The existing SQLite sequence watermark remains the replay fence; heartbeat evidence never authorizes recovery.
+
+
+### O2-7b3 — atomic accepted-heartbeat security audit
+- Added schema v2 migration for `watchdog_security_audit_events`, preserving existing topology and heartbeat data.
+- The authenticated ingress now commits the heartbeat watermark/latest observation and accepted-event audit row in one SQLite transaction; an audit insert failure rolls back the heartbeat update.
+- Audit metadata includes event ID/type/outcome, server/guard/instance/role, sequence, key ID, SHA-256 nonce digest and receiver timestamp. Raw nonce and key material are not persisted.
+- Added bounded audit reads (maximum 1,000 rows) and tests for receiver integration, nonce hashing, migration and rollback on duplicate audit event ID.
+- Authentication failures and rejected registry attempts are intentionally excluded from this durable table until a separate rate-limited sink exists; otherwise unauthenticated requests could cause persistent write amplification.
+- **Status: code committed; Push/PR CI verification pending.** Accepted-event storage is append-only and currently has no retention/archival policy; disk budgeting, tamper-evident export and high-volume rate controls remain deployment blockers. This does not deploy TLS/mTLS, Vault/keystore, guard daemons or recovery.
+- Research: SQLite transaction/atomic commit documentation and OWASP Logging Cheat Sheet; design recorded in `docs/architecture/WATCHDOG_AUTHENTICATED_INGRESS.md`.

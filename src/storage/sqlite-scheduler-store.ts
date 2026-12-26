@@ -17,7 +17,7 @@ import type { StoredExecution } from "./execution-store.ts";
 import { createOperationalAuditEvent, evaluateOperationalPolicy, type OperationalAuditEvent, type PolicyActionRequest } from "../operations/operational-contracts.ts";
 
 const SCHEMA_VERSION = 5;
-const DEFAULT_CONTROL = { enabled: false, mode: "manual" as const };
+const DEFAULT_CONTROL = { enabled: false, mode: "manual" as const, maxActiveOccurrences: 32 };
 
 type ScheduleRow = { snapshot_json: string };
 type ControlRow = { state_json: string; revision: number; updated_at: string };
@@ -92,6 +92,8 @@ function validateControl(value: unknown): asserts value is SchedulerControlState
   const state = value as SchedulerControlState;
   if (typeof state.enabled !== "boolean"
     || (state.mode !== "manual" && state.mode !== "automatic")
+    || !Number.isInteger(state.maxActiveOccurrences) || state.maxActiveOccurrences < 1
+    || state.maxActiveOccurrences > 1_024
     || !isIsoDate(state.updatedAt)
     || !Number.isInteger(state.revision) || state.revision < 1) {
     throw new TypeError("Scheduler control state does not match the supported schema.");
@@ -106,6 +108,11 @@ function serializeControl(state: SchedulerControlState): string {
 function deserializeControl(row: ControlRow): SchedulerControlState {
   try {
     const parsed: unknown = JSON.parse(row.state_json);
+    // Older durable snapshots predate the global cap; preserve them with the safe default.
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      && !("maxActiveOccurrences" in parsed)) {
+      (parsed as Record<string, unknown>).maxActiveOccurrences = DEFAULT_CONTROL.maxActiveOccurrences;
+    }
     validateControl(parsed);
     const state = parsed as SchedulerControlState;
     if (state.revision !== row.revision || state.updatedAt !== row.updated_at) {
@@ -434,7 +441,14 @@ export class SqliteSchedulerStore implements SchedulerStore {
         }
       }
 
-      const remaining = limit - claimed.length;
+      // Count unresolved work, including reconciliation_required outcomes whose external
+      // effects may still be running. This deliberately favors safety over throughput.
+      const activeRow = this.db.prepare(`
+        SELECT COUNT(*) AS count FROM scheduler_occurrences
+        WHERE state IN ('claimed', 'dispatching', 'reconciliation_required')
+      `).get() as { count: number };
+      const globalCapacity = Math.max(0, control.maxActiveOccurrences - Number(activeRow.count));
+      const remaining = Math.min(limit - claimed.length, globalCapacity);
       if (remaining <= 0) return claimed;
       const dueRows = this.db.prepare(`
         SELECT snapshot_json FROM scheduled_workflows

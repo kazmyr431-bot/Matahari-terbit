@@ -1002,6 +1002,7 @@
 - قابلیت‌های Store باید از داخل اپ Android Toloou قابل مشاهده و مدیریت باشند؛ عملیات سنگین نصب/تست می‌تواند در backend انجام شود، اما کنترل و وضعیت آن از اپ در دسترس باشد.
 - معیار پذیرش: نصب یک بستهٔ آزمایشی در staging، نمایش dependency و scope، رد بستهٔ ناسازگار/ناامن، فعال‌سازی کنترل‌شده، health check، ارتقا، غیرفعال‌سازی و rollback بدون تغییر غیرضروری اجزای نامرتبط.
 - وضعیت: نیازمندی محصول/طراحی؛ کاتالوگ و runtime فروشگاه هنوز پیاده‌سازی و CI-تأیید نشده‌اند.
+- سند معماری و مرزبندی اجزا: `docs/architecture/TOLOOU_STORE_AND_CAPABILITY_CATALOG.md`؛ جزئیات زیرساخت Hub در `docs/architecture/CAPABILITY_HUB_AND_SECRET_VAULT.md`.
 
 ## ۳۳. Failover قطعی آنلاین به آفلاین و بازگشت خودکار
 
@@ -1014,3 +1015,4 @@
 - برای جلوگیری از نوسان، hysteresis، cooldown، حداقل زمان پایداری، محدودیت دفعات سوییچ و وضعیت‌های روشن مانند online_primary، switching_to_offline، offline_primary، checking_online_recovery، switching_to_online و degraded/blocked لازم است.
 - معیار پذیرش: قطع اینترنت، توقف provider، timeout، quota، خرابی credential، crash مدل آنلاین، بازگشت تدریجی provider، health check کاذب، خرابی مدل آفلاین، قطع برق/منابع و اجرای side effect در لحظهٔ سوییچ؛ همه باید بدون گم‌شدن checkpoint و بدون replay ناامن آزموده شوند.
 - وضعیت: نیازمندی تکمیلی؛ Brain Router، Health Monitor، Failover Controller و hand-back اجرایی هنوز پیاده‌سازی و CI-تأیید نشده‌اند.
+- سند معماری: `docs/architecture/BRAIN_ROUTING_AND_FAILOVER.md`؛ شامل state machine و معیارهای takeover/hand-back.

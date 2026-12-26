@@ -2,48 +2,58 @@
 
 ## Scope
 
-This package adds a trusted application ingress boundary between signed Ed25519 heartbeat envelopes and the existing durable SQLite watchdog registry. It does not deploy a network listener, TLS/mTLS certificates, a Vault adapter, or guard daemons.
+This package adds a trusted application ingress boundary between signed Ed25519 heartbeat envelopes and the durable SQLite watchdog registry. It includes atomic persistence of accepted-heartbeat audit metadata. It does not deploy a network listener, TLS/mTLS certificates, a Vault adapter, or guard daemons.
 
 ## Processing sequence
 
 1. Capture one receiver timestamp for signature verification and registry acceptance.
 2. Verify the envelope signature, fixed Ed25519 algorithm, identity-bound payload, key identity/revocation through the trusted resolver, and bounded issue/expiry window.
 3. Only after successful verification, derive the internal `authenticated: true` heartbeat contract. The network caller cannot set this flag.
-4. Submit the verified heartbeat to SQLite. The registry transaction checks server topology, enabled guard, role, process incarnation, freshness and monotonically increasing sequence, then atomically updates the durable watermark/latest heartbeat.
+4. Submit the verified heartbeat and audit metadata to SQLite. One transaction checks server topology, enabled guard, role, process incarnation, freshness and monotonically increasing sequence; updates the durable heartbeat/watermark; and appends the accepted security event.
 5. Return a minimal receipt with identity, sequence, key ID, nonce and accepted timestamp. Failure responses do not expose SQL errors, file paths, key material or the original envelope.
 
-The registry's SQLite transaction serializes concurrent accepts for a guard. If two copies of the same signed envelope arrive concurrently, only the first can advance the sequence watermark; subsequent copies are rejected. The nonce is retained in the receipt for correlation but is not a separate replay database: the durable per-guard sequence is the authoritative replay fence.
+The heartbeat update and audit insert are all-or-nothing. A duplicate audit event ID or any audit insert failure rolls back the heartbeat update and sequence watermark. The nonce itself is not stored; only its SHA-256 digest is retained for correlation. The key ID is recorded, never key material.
+
+## Audit schema and migration
+
+- Schema version 1 is upgraded transactionally to version 2; existing topology and heartbeat rows are preserved.
+- `watchdog_security_audit_events` stores event ID, fixed event type/outcome, server/guard/instance/role, sequence, key ID, nonce digest and receiver timestamp.
+- The public read method is bounded to at most 1,000 rows per query and can filter by server.
+- This slice records accepted, cryptographically verified heartbeat events only. Authentication failures and registry rejections are not written into this durable table: unauthenticated callers must not be able to force unbounded database writes. A separate rate-limited security telemetry sink is future work.
+- Accepted heartbeat events are append-only in this implementation and will grow with accepted heartbeat volume. Production retention, archival, disk budgeting, tamper-evident export and rate limiting must be defined before high-volume deployment; this package does not claim those controls.
 
 ## Trust boundaries
 
 - The key resolver is trusted infrastructure and must enforce the full server/guard/instance/role/key binding, activation window and revocation.
 - This ingress class is a library boundary, not an HTTP server. Production callers must expose it only behind authenticated TLS/mTLS transport, enforce request-size and rate limits, and avoid logging raw envelopes.
-- The current registry's durable write stores the heartbeat and sequence in one SQLite transaction. This package does not yet persist a separate security audit event in that same transaction; durable security-event history is a follow-up.
 - A registry failure fails closed. A successful receipt proves only that the heartbeat was authenticated and accepted as a fresh observation; it never grants restart or repair authority.
-- Owner scheduled-rest/stopped behavior and recoveryAuthorization=none are unchanged.
+- Owner scheduled-rest/stopped behavior and `recoveryAuthorization=none` are unchanged.
 
 ## Research basis
 
 - IETF RFC 9421 explains that message signatures do not replace TLS confidentiality, recommends covering all processing-relevant message components, and discusses nonces, timestamps and expiry to limit replay. Toloou's typed Ed25519 envelope is not represented as RFC 9421 wire-compatible.
   Reference: https://www.rfc-editor.org/rfc/rfc9421.html
-- OWASP Secrets Management guidance recommends least-privilege secret access, automated rotation and revocation, and audit trails for secret access and lifecycle changes. The current key resolver remains an adapter contract; this package does not implement key provisioning or secret storage.
-  Reference: https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html
-- HashiCorp Vault's AppRole guidance describes workload identity, short-lived/renewable tokens and response wrapping for safer SecretID delivery. This informs a future Vault integration but no Vault API is called by this package.
-  Reference: https://developer.hashicorp.com/vault/docs/auth/approle/approle-pattern
+- OWASP Logging Cheat Sheet recommends recording security-relevant successes/failures with useful event context, sanitizing untrusted data, excluding secrets, and protecting logging availability against resource exhaustion. This slice records only authenticated successes in SQLite; unauthenticated failures need a separate bounded sink.
+  Reference: https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
+- SQLite transaction documentation describes all-or-nothing commit/rollback behavior. The heartbeat and audit insert share one better-sqlite3 transaction.
+  References: https://www.sqlite.org/lang_transaction.html and https://www.sqlite.org/atomiccommit.html
 
 ## Code and tests
 
 - `src/scheduler/watchdog-heartbeat-receiver.ts`
+- `src/storage/watchdog-registry-store.ts`
 - `tests/watchdog-heartbeat-receiver.test.mjs`
+- `tests/watchdog-security-audit.test.mjs`
 
-Coverage includes successful signed ingress, replay rejection, tampered signature, unknown/revoked key, unregistered identity, expired envelope, stale observation, unavailable registry and configuration bounds.
+Coverage includes successful signed ingress with audit metadata, replay rejection, key/signature failures, unregistered identity, atomic rollback when the audit insert fails, nonce hashing, bounded audit reads and schema migration without topology loss.
 
 ## Remaining work
 
-1. Persist security audit events atomically with heartbeat acceptance, including rejected authentication attempts through a separate safe channel.
-2. Add the production Vault/OS-keystore adapter and per-guard enrollment, rotation and revocation workflow.
-3. Add TLS/mTLS transport, peer identity authorization, rate limits and request-size controls.
-4. Provision and run the two independent guard processes per managed server.
-5. Add cross-host fault-injection, restart backoff, owner-rest and multi-host recovery tests.
+1. Add a bounded/rate-limited sink for authentication failures and rejected registry attempts without allowing unauthenticated disk exhaustion.
+2. Define retention, archival, disk budgeting and tamper-evident export for the accepted-event ledger.
+3. Add the production Vault/OS-keystore adapter and per-guard enrollment, rotation and revocation workflow.
+4. Add TLS/mTLS transport, peer identity authorization, rate limits and request-size controls.
+5. Provision and run the two independent guard processes per managed server.
+6. Add cross-host fault-injection, restart backoff, owner-rest and multi-host recovery tests.
 
 No claim of deployed network security or 20-day unattended operation is made.

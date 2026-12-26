@@ -117,3 +117,12 @@ These are research references only. Select implementation technologies after a f
 - Owner reviews the exact candidate build in virtual PC/browser and Android virtual device before release.
 - Finished projects are promoted to a searchable warehouse with versions, source, artifacts, reports, preview, provenance and rollback.
 - Promotion requires acceptance/test/review evidence; agent self-report is insufficient.
+
+## تکمیل الزامات محیط نزدیک به دستگاه واقعی و کارگاه مرکزی
+
+- هر عامل در صورت نیاز باید به یک محیط کامپیوتر مجازی تعاملی با GUI واقعی، مرورگر و برنامه‌های گرافیکی دسترسی داشته باشد؛ terminal-only/headless برای کارهایی که نیازمند تعامل بصری هستند کافی نیست.
+- محیط Android مجازی باید برای آزمون‌های UI و چرخهٔ عمر برنامه، اعلان‌ها، storage، network، background service و نسخه‌های مختلف Android قابل تنظیم باشد. هر محیط به عامل/پروژه متصل و از محیط‌های دیگر جداست.
+- معیار «نزدیک به واقعی» با فهرست قابلیت‌های شبیه‌سازی‌شده و محدودیت‌های شناخته‌شده تعریف می‌شود؛ emulator جای آزمون فیزیکی رفتار OEM، battery optimization، sensor، تماس و biometrics را نمی‌گیرد.
+- Project Forge مرکزی از repositoryهای عامل‌ها جداست و هماهنگی چند عامل، وضعیت پروژه، مشخصات/معیار پذیرش، نسخه، artifact و شواهد را یکپارچه می‌کند. انبار تحویل، نسخهٔ دقیق source commit، preview، گزارش QA/security، وابستگی‌ها و rollback را حفظ می‌کند.
+- پیش از تحویل/ارتقای هر پروژه، candidate باید در virtual PC/browser و در صورت مرتبط‌بودن در Android virtual device نصب و آزموده شود. نتیجه باید به commit و artifact دقیق وصل باشد؛ موفقیت build به‌تنهایی آزمون محصول نیست.
+- این محیط‌ها و Project Forge هنوز نیازمندی معماری‌اند؛ وجود این سند به معنی provisioner، emulator fleet یا warehouse اجرایی نیست.

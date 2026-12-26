@@ -65,6 +65,13 @@ export interface BeginOccurrenceDispatchOptions {
   now: string;
 }
 
+export interface RenewOccurrenceLeaseOptions {
+  occurrenceId: string;
+  workerId: string;
+  now: string;
+  leaseMs: number;
+}
+
 export interface RecordOccurrenceExecutionOptions {
   occurrenceId: string;
   workerId: string;
@@ -103,6 +110,7 @@ export interface SchedulerStore {
   saveControl(state: SchedulerControlState, expectedRevision: number): Promise<SchedulerControlState>;
   claimDueOccurrences(options: ClaimDueOccurrencesOptions): Promise<SchedulerOccurrence[]>;
   beginOccurrenceDispatch(options: BeginOccurrenceDispatchOptions): Promise<SchedulerOccurrence>;
+  renewOccurrenceLease(options: RenewOccurrenceLeaseOptions): Promise<SchedulerOccurrence>;
   recordOccurrenceExecution(options: RecordOccurrenceExecutionOptions): Promise<SchedulerOccurrence>;
   settleOccurrence(options: SettleOccurrenceOptions): Promise<SchedulerOccurrence>;
   settleReconciledOccurrence(options: { occurrenceId: string; execution: StoredExecution; settledAt: string; policyRequest: PolicyActionRequest; auditEvent: OperationalAuditEvent }): Promise<{ occurrence: SchedulerOccurrence; auditEvent: OperationalAuditEvent }>;

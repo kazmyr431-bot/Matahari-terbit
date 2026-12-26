@@ -108,3 +108,53 @@ test("detects stale scheduler-control writes", async (t) => {
     ...state, enabled: false, updatedAt: "2026-12-25T08:16:00.000Z",
   }, state.revision), SchedulerStoreConflictError);
 });
+
+
+test("renews an active occurrence lease only for its current owner", async (t) => {
+  const path = await databasePath(t);
+  const store = new SqliteSchedulerStore(path);
+  t.after(() => store.close());
+  await store.createSchedule(schedule());
+  const control = await store.getControl();
+  await store.saveControl({ ...control, enabled: true, mode: "automatic" }, control.revision);
+  const [claimed] = await store.claimDueOccurrences({
+    now: "2026-12-26T08:00:00.000Z", workerId: "worker-A", leaseMs: 10_000,
+  });
+  assert.equal(claimed.leaseExpiresAt, "2026-12-26T08:00:10.000Z");
+  await assert.rejects(store.renewOccurrenceLease({
+    occurrenceId: claimed.occurrenceId, workerId: "worker-B",
+    now: "2026-12-26T08:00:05.000Z", leaseMs: 10_000,
+  }), SchedulerStoreConflictError);
+  const renewedClaim = await store.renewOccurrenceLease({
+    occurrenceId: claimed.occurrenceId, workerId: "worker-A",
+    now: "2026-12-26T08:00:05.000Z", leaseMs: 10_000,
+  });
+  assert.equal(renewedClaim.leaseExpiresAt, "2026-12-26T08:00:15.000Z");
+
+  const dispatching = await store.beginOccurrenceDispatch({
+    occurrenceId: claimed.occurrenceId, workerId: "worker-A",
+    now: "2026-12-26T08:00:06.000Z",
+  });
+  const renewedDispatch = await store.renewOccurrenceLease({
+    occurrenceId: dispatching.occurrenceId, workerId: "worker-A",
+    now: "2026-12-26T08:00:10.000Z", leaseMs: 10_000,
+  });
+  assert.equal(renewedDispatch.state, "dispatching");
+  assert.equal(renewedDispatch.leaseExpiresAt, "2026-12-26T08:00:20.000Z");
+});
+
+test("does not renew expired or terminal occurrence leases", async (t) => {
+  const path = await databasePath(t);
+  const store = new SqliteSchedulerStore(path);
+  t.after(() => store.close());
+  await store.createSchedule(schedule());
+  const control = await store.getControl();
+  await store.saveControl({ ...control, enabled: true, mode: "automatic" }, control.revision);
+  const [claimed] = await store.claimDueOccurrences({
+    now: "2026-12-26T08:00:00.000Z", workerId: "worker-A", leaseMs: 1_000,
+  });
+  await assert.rejects(store.renewOccurrenceLease({
+    occurrenceId: claimed.occurrenceId, workerId: "worker-A",
+    now: "2026-12-26T08:00:01.000Z", leaseMs: 10_000,
+  }), SchedulerStoreConflictError);
+});

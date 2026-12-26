@@ -6,6 +6,7 @@ import {
   type ClaimDueOccurrencesOptions,
   type ScheduledWorkflow,
   type SchedulerControlState,
+  type RenewOccurrenceLeaseOptions,
   type SchedulerOccurrence,
   type SettleOccurrenceOptions,
   type SchedulerStore,
@@ -529,6 +530,45 @@ export class SqliteSchedulerStore implements SchedulerStore {
       return next;
     });
     return cloneJson(start.immediate());
+  }
+
+  async renewOccurrenceLease(options: RenewOccurrenceLeaseOptions): Promise<SchedulerOccurrence> {
+    this.assertOpen();
+    if (!options || typeof options.occurrenceId !== "string" || !options.occurrenceId.trim()
+      || typeof options.workerId !== "string" || !options.workerId.trim()) {
+      throw new TypeError("occurrenceId and workerId are required.");
+    }
+    if (!isIsoDate(options.now)) throw new TypeError("now must be a canonical ISO-8601 UTC timestamp.");
+    if (!Number.isInteger(options.leaseMs) || options.leaseMs < 1_000 || options.leaseMs > 86_400_000) {
+      throw new RangeError("leaseMs must be between 1000 and 86400000.");
+    }
+    const workerId = options.workerId.trim();
+    const renew = this.db.transaction((): SchedulerOccurrence => {
+      const row = this.db.prepare(
+        "SELECT snapshot_json, state, execution_id FROM scheduler_occurrences WHERE occurrence_id = ?",
+      ).get(options.occurrenceId) as OccurrenceRow | undefined;
+      if (!row) throw new SchedulerStoreConflictError("Occurrence does not exist.");
+      const previous = deserializeOccurrence(row);
+      if ((previous.state !== "claimed" && previous.state !== "dispatching")
+        || previous.workerId !== workerId || previous.leaseExpiresAt <= options.now) {
+        throw new SchedulerStoreConflictError("Only the current lease owner may renew an unexpired active occurrence.");
+      }
+      const proposedExpiry = new Date(Date.parse(options.now) + options.leaseMs).toISOString();
+      const next: SchedulerOccurrence = {
+        ...previous,
+        leaseExpiresAt: proposedExpiry > previous.leaseExpiresAt ? proposedExpiry : previous.leaseExpiresAt,
+      };
+      const result = this.db.prepare(`
+        UPDATE scheduler_occurrences SET lease_expires_at = ?, snapshot_json = ?
+        WHERE occurrence_id = ? AND state = ? AND lease_expires_at = ? AND snapshot_json = ?
+      `).run(next.leaseExpiresAt, JSON.stringify(next), options.occurrenceId,
+        previous.state, previous.leaseExpiresAt, row.snapshot_json);
+      if (Number(result.changes) !== 1) {
+        throw new SchedulerStoreConflictError("Occurrence changed before its lease could be renewed.");
+      }
+      return next;
+    });
+    return cloneJson(renew.immediate());
   }
 
   async recordOccurrenceExecution(options: {

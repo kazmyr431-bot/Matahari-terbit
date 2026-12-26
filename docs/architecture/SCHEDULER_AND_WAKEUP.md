@@ -8,6 +8,7 @@
 - Substep 5D-2 (read-only reconciliation inspection against durable execution records): completed and CI-verified.
 - Substep 5D-3 (owner-authorized settlement with atomic audit): completed and CI-verified.
 - O2-1 (bounded one-shot worker-pool batch): completed and CI-verified on commit `4e00677e2e7fc25d0ecd3f59e965415f76d25f51` (Push #214 and PR #215). It is not a daemon.\n- O2-2 (lifecycle-managed serialized loop): completed and CI-verified on commit `7058d35ea92af45c136bb0c2f88532e157bfee40` (Push #228 and PR #229).
+- O2-3a (durable occurrence lease-renewal primitive): implementation submitted; CI verification pending. It is not yet a periodic worker heartbeat.
 
 ## 5A — Durable configuration
 - `ScheduledWorkflow` pins project, workflow, immutable workflow version, JSON input, interval and next UTC due instant.
@@ -94,3 +95,10 @@ The current repository does not yet contain a server authentication/session laye
 
 ## Next
 Substep 5D-3 should add explicit owner-authorized settlement of verified terminal matches with an audit record and concurrency protection; it must not resume ambiguous work automatically.
+
+## O2-3a — Durable lease renewal primitive (CI pending)
+
+- `SchedulerStore.renewOccurrenceLease` extends an unexpired lease only when the supplied worker still owns an occurrence in `claimed` or `dispatching`.
+- Renewal uses a transactional compare-and-set over occurrence state, prior lease expiry and snapshot; it never shortens an existing lease.
+- Expired leases, wrong workers, missing occurrences and terminal states are rejected.
+- This is a storage primitive only. Periodic heartbeat scheduling, worker liveness records and automatic heartbeat-failure handling remain future work.

@@ -592,3 +592,12 @@
 - [ ] heartbeat، backpressure سراسری، shutdown میزبان/فرایند با supervisor و restart recovery هنوز پیاده‌سازی نشده‌اند.
 - [x] Domain tests، TypeScript typecheck و production build در Push #228 و PR #229 روی commit `7058d35ea92af45c136bb0c2f88532e157bfee40` موفق شدند.
 - محدودیت: توقف graceful اجرای جاری را لغو اجباری نمی‌کند؛ handlerها و side effect خارجی باید طبق قرارداد خود خاتمه یابند یا reconciliation شوند. این حلقه به‌تنهایی daemon چندمیزبانه یا watchdog نیست.
+
+
+## زیرگام O2-3a — primitive تمدید lease <در انتظار CI>
+
+- [x] افزودن قرارداد تمدید lease برای occurrence فعال.
+- [x] تمدید اتمیک و فقط توسط worker مالک در وضعیت‌های claimed/dispatching.
+- [x] رد تمدید lease منقضی، worker نامعتبر و وضعیت نهایی.
+- [ ] اتصال heartbeat دوره‌ای به worker pool هنوز انجام نشده است.
+- [ ] آزمون‌ها، typecheck، build و CI برای این زیرگام در انتظار تأیید هستند.

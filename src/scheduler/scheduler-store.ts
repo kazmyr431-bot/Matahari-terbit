@@ -25,6 +25,8 @@ export interface ScheduledWorkflow {
 export interface SchedulerControlState {
   enabled: boolean;
   mode: SchedulerMode;
+  /** Durable global cap shared by every worker using this scheduler store. */
+  maxActiveOccurrences: number;
   updatedAt: string;
   revision: number;
 }

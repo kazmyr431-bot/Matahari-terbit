@@ -158,3 +158,55 @@ test("does not renew expired or terminal occurrence leases", async (t) => {
     now: "2026-12-26T08:00:01.000Z", leaseMs: 10_000,
   }), SchedulerStoreConflictError);
 });
+
+
+test("lists expired claimed and dispatching leases read-only in lease order", async (t) => {
+  const path = await databasePath(t);
+  const store = new SqliteSchedulerStore(path);
+  t.after(() => store.close());
+  await store.createSchedule(schedule());
+  await store.createSchedule(schedule({ scheduleId: "schedule-2" }));
+  const control = await store.getControl();
+  await store.saveControl({ ...control, enabled: true, mode: "automatic" }, control.revision);
+  const claimed = await store.claimDueOccurrences({
+    now: "2026-12-26T08:00:00.000Z", workerId: "worker-A", limit: 2, leaseMs: 10_000,
+  });
+  assert.equal(claimed.length, 2);
+  await store.beginOccurrenceDispatch({
+    occurrenceId: claimed[1].occurrenceId, workerId: "worker-A",
+    now: "2026-12-26T08:00:01.000Z",
+  });
+
+  assert.deepEqual(await store.listExpiredOccurrences({
+    now: "2026-12-26T08:00:09.999Z",
+  }), []);
+  const expired = await store.listExpiredOccurrences({
+    now: "2026-12-26T08:00:10.000Z",
+  });
+  assert.deepEqual(expired.map((item) => item.state), ["claimed", "dispatching"]);
+  assert.deepEqual(expired.map((item) => item.workerId), ["worker-A", "worker-A"]);
+  assert.deepEqual(expired.map((item) => item.occurrenceId), claimed.map((item) => item.occurrenceId));
+
+  // Inspection is repeatable and must not reclaim or quarantine either row.
+  const repeated = await store.listExpiredOccurrences({
+    now: "2026-12-26T08:00:10.000Z",
+  });
+  assert.deepEqual(repeated, expired);
+  const claimedAgain = await store.claimDueOccurrences({
+    now: "2026-12-26T08:00:10.000Z", workerId: "worker-B", limit: 2, leaseMs: 10_000,
+  });
+  assert.equal(claimedAgain.length, 0);
+  assert.deepEqual((await store.listExpiredOccurrences({
+    now: "2026-12-26T08:00:10.000Z",
+  })).map((item) => item.state), ["claimed", "dispatching"]);
+});
+
+test("validates expired lease inspection timestamps and limits", async (t) => {
+  const path = await databasePath(t);
+  const store = new SqliteSchedulerStore(path);
+  t.after(() => store.close());
+  await assert.rejects(store.listExpiredOccurrences({ now: "not-a-date" }), TypeError);
+  await assert.rejects(store.listExpiredOccurrences({
+    now: "2026-12-26T08:00:00.000Z", limit: 0,
+  }), RangeError);
+});

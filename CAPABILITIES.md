@@ -629,3 +629,13 @@
 - [x] این مسیر صرفاً مشاهده‌ای است و هیچ occurrence را reclaim، settle یا quarantine نمی‌کند.
 - [x] Domain contract tests، TypeScript typecheck و production build در CI Push #260 و PR #261 روی commit `4c0016efaa039119ae5735a1d0abaee23c8c5c5f` همگی موفق شدند؛ O2-4a تکمیل و CI تأییدشده است.
 - محدودیت: انقضای lease به‌تنهایی مرگ قطعی worker یا توقف اجرای خارجی را اثبات نمی‌کند؛ این API فقط ورودی مشاهده‌ای برای supervisor آینده است.
+
+## زیرگام O2-4b — ارزیابی قطعیِ مسیر رسیدگی به lease منقضی
+
+- [x] افزودن تابع خالص `assessExpiredOccurrence` برای طبقه‌بندی مشاهدهٔ منقضی‌شده بدون تغییر state.
+- [x] تفکیک `claimed` به نامزد بازیابی از مسیر claim اتمیک و `dispatching` به نامزد reconciliation؛ هیچ replay یا تغییری در این تابع انجام نمی‌شود.
+- [x] اعتبارسنجی timestampهای canonical UTC، وضعیت فعال و منقضی‌شدن واقعی lease.
+- [x] آزمون‌های واحد برای دو مسیر، عدم تغییر ورودی و رد ورودی نامعتبر.
+- [ ] Domain tests، typecheck، build و CI Push/PR در انتظار تأیید هستند.
+- محدودیت: این ارزیابی snapshot-based است؛ هر اقدام بعدی باید در store با شرط اتمیک و دادهٔ تازه بازاعتبارسنجی شود. نامزد بودن claimed تضمین نمی‌کند worker واقعاً مرده است.
+

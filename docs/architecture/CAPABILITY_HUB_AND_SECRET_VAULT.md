@@ -62,6 +62,53 @@ Installing a connector and authorizing access to a specific account/data set are
 - Use canary rollout, health gates, rollback and immutable release records.
 - The design goal is that adding/removing one capability does not require editing unrelated subsystems. This is guaranteed only where contracts and dependencies remain compatible; test evidence is required.
 
+## Private self-evolution and internal dual environments
+
+Toloou is a private, owner-controlled project. Public releases, public distribution and commercial product publishing are not assumed or required. Stable and Development are internal environments owned by the user.
+
+### Two internal source/runtime environments
+
+- **Stable/Production** continues serving active missions and projects.
+- **Development/Staging** is an isolated working copy/runtime where Toloou inspects and changes its source, builds candidates, runs tests and receives independent review.
+- Both environments must remain connected to one versioned source lineage with traceable commits, immutable baselines and explicit promotion records. They must not become two unmanaged forks with silent drift.
+- A candidate is promoted internally only after policy checks, contract/integration/security tests, independent review, backup and a verified rollback path. Promotion is an internal cutover for the owner's private environment, not a public release.
+
+### Target for capability growth without core releases
+
+The architectural target is that approximately 98% of capability additions and changes can be delivered without publishing/updating the core runtime. This is a measurable target, not a guaranteed result.
+
+The Capability Hub is the default path for low-risk, modular changes:
+- skills and instructions;
+- connectors and API integrations;
+- tools and workflow packages;
+- specialist agents and agent profiles;
+- test environments and reusable development tools;
+- independent UI modules and screens, loaded through stable UI extension contracts.
+
+These packages must have versioned contracts, dependency declarations, least-privilege scopes, sandboxing where applicable, contract/integration/security tests, health gates, audit records and rollback. UI modules may extend approved navigation, views and forms but cannot replace owner identity, policy root, Vault ownership, audit integrity or emergency stop.
+
+### High-risk core and infrastructure changes
+
+Changes to the runtime kernel, scheduler trust boundary, storage protocol, permission model, secret boundary, audit integrity or host infrastructure must use the Development environment. The self-evolution engine must:
+1. identify and explain the need;
+2. inspect impact, dependencies and threat model;
+3. build a candidate in an isolated development workspace;
+4. run unit, contract, integration, security, recovery and compatibility tests;
+5. obtain an independent reviewer result;
+6. create a backup and verify rollback;
+7. promote internally only under the owner's predeclared policy and required approvals;
+8. monitor the new internal state and roll back on failed health gates.
+
+The self-evolution engine and release controller must be outside the package they are evaluating. A capability cannot approve, sign or grant permissions to itself.
+
+### Measurement
+
+Track a rolling ratio:
+- numerator: capability changes activated through Hub/UI modules without changing the core runtime;
+- denominator: all accepted capability changes in the same period.
+
+Report the ratio alongside risk class, failed attempts, rollback rate, security findings and excluded core changes. Do not count a core change as a Hub-only change merely because it was wrapped in a package.
+
 ## Phone-control capability request
 An agent assigned to owner-phone operations requests a capability by purpose and exact operation. Hub verifies device ownership, Android version, supported APIs, policy and owner authorization, then provisions the appropriate adapter. It cannot grant an OS permission that Android does not expose. Device unlock must use the official system authentication UI and owner presence/approval; credentials must not be extracted, guessed, stored or bypassed.
 

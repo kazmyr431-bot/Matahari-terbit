@@ -232,3 +232,18 @@ Goal: make the Operations Manager recoverable during long owner absences, with a
 8. **O2-7h — fault injection and 20-day soak tests (planned):** process, host, network, power, storage, model and watchdog failures.
 
 Acceptance: OS-level observation confirms manager restart; duplicate restart is prevented; hung process is isolated; replacement passes readiness; in-flight work is reconciled; host-off recovery succeeds only where independent hardware/host exists; every action is audited. All items remain planned until code and CI evidence exist.
+
+## تکمیل الزام کارکرد ۲۰روزه و نگهبان مستقل (۲۶ دسامبر ۲۰۲۶)
+
+این تکمیل، پروفایل پذیرش کلان را دقیق می‌کند و وضعیت اجزای اجرایی فعلی را تغییر نمی‌دهد:
+
+- هدف عملیاتی، ۲۰ روز کارکرد بدون حضور مالک است؛ مدیر اصلی باید در برابر توقف ناخواسته پایش شود و در صورت مجازبودن از طریق service manager/host controller قابل بازیابی باشد.
+- معماری باید نگهبان رباتی مستقل و مدل آفلاین محلی از پیش آماده داشته باشد. زمان‌بند و نگهبان نباید در همان process مدیر یا صرفاً روی گوشی شخصی مالک قرار گیرند. مدل آفلاین نقش تحلیل/تشخیص محلی دارد؛ نگهبان ربات نقش پایش و کنترل عملیاتی محدود و مجاز را دارد.
+- جداسازی failure-domain باید صریح باشد: process، credential، میزبان، شبکه و منبع برق مشترک ثبت شوند. اگر دو نگهبان ظاهراً مستقل‌اند اما هر دو به یک میزبان/برق/شبکه وابسته‌اند، این وابستگی باید به‌عنوان single point of failure گزارش شود.
+- تشخیص not_running فقط از adapter مورداعتماد سیستم‌عامل/مدیر سرویس پذیرفته می‌شود؛ heartbeat منقضی یا عدم پاسخ صرفاً suspected/unknown است. فرایند hung یا وضعیت نامعلوم نباید با restart کور یا replay اجرای مبهم مدیریت شود.
+- بازیابی باید کلید idempotent، backoff پایدار، سقف restart، crash-loop protection، checkpoint، reconciliation، ثبت شواهد و اعلان خارج از میزبان را داشته باشد.
+- این هدف نباید به روشن‌بودن گوشی مالک وابسته باشد. برای میزبان خاموش/بی‌برق، نیاز به میزبان دوم روشن یا سخت‌افزار/مسیر برق و wake مستقل وجود دارد؛ هیچ ادعای روشن‌کردن همان سخت‌افزار از طریق نرم‌افزار داخل آن پذیرفته نیست.
+- دستور مالک برای scheduled_rest یا stopped بر بازیابی خودکار مقدم است. نگهبان‌ها حق ندارند توقف/استراحت عمدی را دور بزنند. در بازهٔ استراحت فقط Wake Controller حداقلی طبق قرارداد موجود فعال می‌ماند.
+- پذیرش ۲۰روزه نیازمند آزمون ترکیبی شبیه‌سازی‌شده و soak test واقعی است: توقف manager، خرابی guard، قطع شبکه/برق، میزبان خاموش، بازگشت میزبان، اعلان، بازیابی checkpoint، جلوگیری از تکرار side effect و رعایت استراحت زمان‌دار.
+
+**وضعیت:** نیازمندی/معیار پذیرش؛ O6 تا O10 همچنان برنامه‌ریزی‌شده‌اند و هیچ‌کدام صرفاً با این متن تکمیل‌شده محسوب نمی‌شوند.

@@ -1,5 +1,7 @@
 import type { WatchdogSignatureFailure } from "./watchdog-authentication.ts";
 
+export type WatchdogIngressFailureReason = WatchdogSignatureFailure | "registry_rejected";
+
 export const WATCHDOG_INGRESS_FAILURE_REASONS = [
   "malformed",
   "unsupported_algorithm",
@@ -10,9 +12,7 @@ export const WATCHDOG_INGRESS_FAILURE_REASONS = [
   "expired",
   "excessive_lifetime",
   "registry_rejected",
-] as const;
-
-export type WatchdogIngressFailureReason = typeof WATCHDOG_INGRESS_FAILURE_REASONS[number];
+] as const satisfies readonly WatchdogIngressFailureReason[];
 export interface WatchdogIngressFailureTelemetry {
   record(reason: WatchdogIngressFailureReason, occurredAtMs: number): boolean;
 }

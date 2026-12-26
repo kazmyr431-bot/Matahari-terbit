@@ -46,6 +46,6 @@ These sources inform security and persistence boundaries; no source code or UI h
 
 ## Status
 
-Implemented code: `src/security/agent-permission-authority.ts` and the additional grant-time check in `src/security/agent-permissions.ts`. Tests: `tests/agent-permission-authority.test.mjs` and expanded `tests/agent-permissions.test.mjs`.
+Implemented code: `src/security/agent-permission-authority.ts` and the additional grant-time check in `src/security/agent-permissions.ts`. Tests: `tests/agent-permission-authority.test.mjs` and expanded `tests/agent-permissions.test.mjs`. Final implementation commit `54649e93a2c99b464952bc4da28e0115f9a9919b` passed Push run `52020598183` and Pull Request run `52020605070`; both completed successfully with 194/194 domain tests, TypeScript typecheck and production build.
 
 Not implemented by this slice: real owner login/session/MFA/CSRF, production HTTP endpoints, UI slider, cross-process remote policy service, credential broker, PEP wiring for every adapter, cryptographic audit anchoring, OS/device permission synchronization, or Android companion execution. Do not describe the complete 0–100 phone-control architecture as delivered.

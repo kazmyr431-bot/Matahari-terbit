@@ -132,7 +132,7 @@ export function evaluateAgentPermission(profile: AgentPermissionProfile, request
   const profileAllows = PROFILE_PERMISSIONS[profile.accessLevel].has(request.permission);
   const grant = profile.grants.find((item) => item.permission === request.permission
     && (item.resourceId === "*" || item.resourceId === request.resourceId));
-  const grantActive = grant !== undefined && (!grant.expiresAt || Date.parse(request.now) < Date.parse(grant.expiresAt));
+  const grantActive = grant !== undefined && Date.parse(grant.grantedAt) <= Date.parse(request.now) && (!grant.expiresAt || Date.parse(request.now) < Date.parse(grant.expiresAt));
   if (!profileAllows && !grantActive) {
     return result(request, false, grant?.expiresAt && Date.parse(request.now) >= Date.parse(grant.expiresAt)
       ? "grant_expired" : "permission_not_granted", profile);

@@ -42,6 +42,13 @@ test("expired owner grants are rejected", () => {
   }] });
   assert.equal(evaluateAgentPermission(p, request({ permission: "workspace:execute" })).reason, "grant_expired");
 });
+test("future-dated owner grants are not active before their grant time", () => {
+  const p = profile("minimal", { grants: [{
+    permission: "workspace:execute", resourceId: "workspace-A", grantedBy: "owner",
+    grantedAt: "2026-12-27T13:00:00.000Z",
+  }] });
+  assert.equal(evaluateAgentPermission(p, request({ permission: "workspace:execute" })).reason, "permission_not_granted");
+});
 test("Android device access needs an independent OS permission", () => {
   assert.equal(evaluateAgentPermission(profile("autonomous"), request({ permission: "phone:contacts.read" })).reason, "device_permission_missing");
   const p = profile("autonomous", { devicePermissions: { "phone:contacts.read": true } });

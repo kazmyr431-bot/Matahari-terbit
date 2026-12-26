@@ -90,7 +90,7 @@
 |---|---|---|---|
 | O0 | قراردادهای نسخه‌دار health، event/audit، وضعیت عملیاتی و policy decision | قراردادهای TypeScript و تست‌های امنیتی/انتقال حالت پیاده‌سازی شدند؛ CI Push #194 و PR #195 سبز روی `b38539554a753b692ce2a490aa7ec63c925e7c79` | تکمیل‌شده (قرارداد پایه؛ نه سرویس‌های اجرایی) |
 | O1 | تکمیل reconciliation مجاز occurrence در ۵د-۳ | settlement فقط برای نتیجهٔ terminal تطبیق‌یافته، policy scope مالک، audit اتمیک و concurrency test | تکمیل‌شده (policy-scoped؛ CI سبز) |
-| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، restart recovery و عدم replay مبهم | O2-1 تا O2-4b تکمیل و CI سبز؛ زیرگام‌های بعدی O2 هنوز باقی‌اند |
+| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، restart recovery و عدم replay مبهم | O2-1 تا O2-4b تکمیل و CI سبز؛ O2-5 پیاده‌سازی شده و منتظر CI است |
 | O3 | مدیر عملیات مستقل از session مغز | mission supervisor، durable queue، checkpoint، timeout و بازیابی مأموریت | برنامه‌ریزی‌شده |
 | O4 | مدیر مدل‌ها و مسیریابی/failover | quota/health/latency/cost، privacy policy، circuit breaker و تست قطع provider | برنامه‌ریزی‌شده |
 | O5 | هماهنگ‌کنندهٔ آفلاین | مدل محلی از پیش آماده، محدودیت Local-only، تست قطع کامل اینترنت | برنامه‌ریزی‌شده |
@@ -134,7 +134,7 @@
 
 - **O2-1 — batch محدود:** `runSchedulerWorkerPoolTick` claimها را تا سقف concurrency می‌گیرد و از dispatcher پایدار استفاده می‌کند؛ یک فراخوانی یک‌باره است و daemon نیست. تکمیل و CI-تأییدشده روی commit `d669700e729d350f1af7890811cec19a8a1c5748` (Push #214 و PR #215).
 - **O2-2 — حلقهٔ lifecycle-managed (تکمیل و CI-تأییدشده):** `startManagedSchedulerLoop` نخستین tick را اجرا می‌کند، tickها را بدون هم‌پوشانی و با فاصله پس از پایان هر tick زمان‌بندی می‌کند، خطای گذرا را گزارش می‌دهد و در `stop()` زمان‌بندی بعدی را متوقف کرده و منتظر tick جاری می‌ماند. Domain tests، typecheck و build در Push #228 و PR #229 روی commit `7058d35ea92af45c136bb0c2f88532e157bfee40` موفق شدند.
-- مرز O2-2: لغو اجباری handler یا side effect انجام نمی‌دهد؛ توقف آن graceful است. heartbeat، backpressure سراسری، supervisor فرایند و بازیابی پس از restart هنوز زیرگام‌های بعدی‌اند.
+- مرز O2-2: لغو اجباری handler یا side effect انجام نمی‌دهد؛ توقف آن graceful است. heartbeat، supervisor فرایند و بازیابی پس از restart هنوز زیرگام‌های بعدی‌اند؛ backpressure سراسری در O2-5 پیاده‌سازی شده و منتظر CI است.
 
 - **O2-3a — primitive تمدید lease (تکمیل و CI تأییدشده):** عملیات اتمیک و owner-scoped برای تمدید lease مربوط به occurrence فعال در وضعیت‌های `claimed` و `dispatching`. lease منقضی، worker اشتباه و occurrence نهایی قابل تمدید نیستند.
 - **O2-3b — heartbeat در worker pool (تکمیل و CI تأییدشده):** هر dispatch فعال یک heartbeat زمان‌بندی‌شده با فاصلهٔ پیش‌فرض یک‌سوم lease دارد؛ تمدیدها برای هر occurrence مستقل‌اند، هم‌پوشانی heartbeat یک occurrence جلوگیری می‌شود و در پایان dispatch timer پاک و تمدید در حال اجرا await می‌شود. شکست تمدید به‌صورت `heartbeatError` گزارش می‌شود، اما dispatch را به replay خودکار یا وضعیت terminal ساختگی تبدیل نمی‌کند.
@@ -152,3 +152,15 @@
 
 - **O2-4b — ارزیابی خالص مسیر رسیدگی به lease منقضی (تکمیل و CI تأییدشده):** تابع `assessExpiredOccurrence` موردهای `claimed` را فقط نامزد بازیابی از مسیر claim اتمیک و موردهای `dispatching` را نامزد reconciliation طبقه‌بندی می‌کند. این تابع pure است، ورودی را تغییر نمی‌دهد و timestamp/وضعیت را اعتبارسنجی می‌کند. Domain contract tests، TypeScript typecheck و production build در هر دو CI Push #270 و PR #271 روی commit `2c1b7d06d0a29b6853d3c0f6e14d0f62bb1f5369` موفق شدند.
 - مرز O2-4b: ارزیابی بر اساس snapshot است و اثبات مرگ worker نیست؛ هر اقدام باید با دادهٔ تازه و شرط اتمیک در store انجام شود. برای `dispatching` هیچ replay خودکاری مجاز نیست.
+
+## زیرگام O2-5 — Backpressure سراسری و سقف پایدار اجرای هم‌زمان
+
+- [x] افزودن تنظیم پایدار `maxActiveOccurrences` به کنترل scheduler با مقدار پیش‌فرض ۳۲ و بازهٔ معتبر ۱ تا ۱۰۲۴.
+- [x] حفظ سازگاری snapshotهای قدیمی SQLite؛ در صورت نبود فیلد جدید، مقدار پیش‌فرض امن هنگام خواندن اعمال می‌شود.
+- [x] محاسبه و اعمال ظرفیت کل در همان تراکنش اتمیک `claimDueOccurrences`؛ تمام workerهای متصل به همان فایل SQLite از یک سقف مشترک پیروی می‌کنند.
+- [x] احتساب وضعیت‌های `claimed`، `dispatching` و `reconciliation_required` در بودجهٔ ظرفیت؛ بازیابی claim منقضی ظرفیت تازه مصرف نمی‌کند و dispatch مبهم تا reconciliation ظرفیت را اشغال نگه می‌دارد.
+- [x] افزودن تست‌های چند اتصال برای سقف مشترک، بازیابی claim، آزادشدن ظرفیت پس از settlement، quarantine dispatch مبهم، سازگاری دادهٔ قدیمی و اعتبارسنجی مقدار.
+- وضعیت: پیاده‌سازی و آزمون‌ها در branch انجام شده‌اند؛ منتظر CI Push/PR روی commit نهایی هستیم. تا موفقیت CI تکمیل‌شده اعلام نمی‌شود.
+- محدودیت: سقف فقط برای workerهایی سراسری است که از همان فایل SQLite محلی و تراکنش‌های آن استفاده می‌کنند؛ اشتراک فایل SQLite روی filesystem شبکه‌ای یا چند میزبان پشتیبانی/تضمین نمی‌شود. این قابلیت rate limit زمانی، quota منابع CPU/RAM، سقف backlog یا محدودیت per-project/per-provider نیست.
+- امنیت: تغییر این سقف باید از مسیر server-side مورداعتماد و با مجوز مالک انجام شود؛ این زیرگام endpoint احراز هویت یا پنل مدیریتی اضافه نمی‌کند.
+

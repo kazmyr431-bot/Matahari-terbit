@@ -611,3 +611,13 @@
 - [x] گزارش خطای heartbeat بدون جعل نتیجهٔ dispatch یا replay خودکار.
 - [x] Domain tests، TypeScript typecheck و production build در CI Push #242 و PR #243 روی commit `103be688fbe83ad23fc0771de9a03e170c5d08a6` موفق شدند؛ زیرگام O2-3 تأییدشده است.
 - [ ] تشخیص worker مرده، process supervisor، backpressure سراسری و restart recovery در زیرگام‌های بعدی باقی می‌مانند.
+
+
+## وضعیت اجرایی زیرگام O2-3c — واکنش به رد قطعی تمدید lease
+
+- [x] تشخیص `SchedulerStoreConflictError` به‌عنوان رد قطعی تمدید و تفکیک آن از خطای موقت ذخیره‌سازی.
+- [x] ارسال AbortSignal از worker pool به dispatcher و durable workflow runner هنگام رد قطعی تمدید.
+- [x] handlerهای cooperative می‌توانند با دریافت signal متوقف شوند؛ وضعیت durable اجرای لغوشده به‌صورت `cancelled` ذخیره می‌شود.
+- [x] خطای موقت heartbeat به‌تنهایی اجرای workflow را لغو نمی‌کند.
+- [ ] تکمیل این زیرگام منوط به موفقیت Domain tests، TypeScript typecheck، build و CI Push/PR است.
+- محدودیت: handler غیرهمکار یا side effect خارجی به‌زور متوقف نمی‌شود؛ supervisor، تشخیص worker مرده و recovery پس از crash هنوز باقی‌اند.

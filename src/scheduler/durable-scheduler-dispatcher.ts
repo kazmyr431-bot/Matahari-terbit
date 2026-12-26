@@ -12,6 +12,8 @@ export interface DispatchSchedulerOccurrenceOptions {
   resolveWorkflow: (occurrence: SchedulerOccurrence) => Promise<WorkflowDefinition | undefined>;
   resolveHandlers?: (occurrence: SchedulerOccurrence) => Promise<ReadonlyMap<string, NodeHandler> | undefined>;
   now?: () => Date;
+  /** Cooperative cancellation when the worker can no longer renew its lease. */
+  signal?: AbortSignal;
 }
 
 export interface SchedulerDispatchResult {
@@ -58,6 +60,7 @@ export async function dispatchSchedulerOccurrence(
       idempotencyKey: dispatching.idempotencyKey,
       handlers,
       now,
+      signal: options.signal,
     });
     const referenced = await options.schedulerStore.recordOccurrenceExecution({
       occurrenceId: dispatching.occurrenceId,

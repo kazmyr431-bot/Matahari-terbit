@@ -5,7 +5,7 @@ import {
 } from "./durable-scheduler-dispatcher.ts";
 import type { NodeHandler } from "../engine/workflow-engine.ts";
 import type { WorkflowDefinition } from "../domain/workflow.ts";
-import type { SchedulerOccurrence, SchedulerStore } from "./scheduler-store.ts";
+import { SchedulerStoreConflictError, type SchedulerOccurrence, type SchedulerStore } from "./scheduler-store.ts";
 
 export interface SchedulerWorkerPoolTickOptions {
   schedulerStore: SchedulerStore;
@@ -24,6 +24,7 @@ export interface SchedulerWorkerPoolItem {
   result?: SchedulerDispatchResult;
   dispatchError?: string;
   heartbeatError?: string;
+  leaseRenewalRejected?: boolean;
 }
 
 export interface SchedulerWorkerPoolTickResult {
@@ -75,6 +76,8 @@ export async function runSchedulerWorkerPoolTick(
 
   const items = await Promise.all(occurrences.map(async (occurrence): Promise<SchedulerWorkerPoolItem> => {
     let heartbeatError: string | undefined;
+    let leaseRenewalRejected = false;
+    const cancellation = new AbortController();
     let heartbeatInFlight = false;
     let heartbeatPromise: Promise<void> | undefined;
     let result: SchedulerDispatchResult | undefined;
@@ -90,6 +93,10 @@ export async function runSchedulerWorkerPoolTick(
         leaseMs: options.leaseMs,
       }).then(() => undefined).catch((error: unknown) => {
         heartbeatError = error instanceof Error ? error.message : "Unknown scheduler lease heartbeat error.";
+        if (error instanceof SchedulerStoreConflictError) {
+          leaseRenewalRejected = true;
+          cancellation.abort(error);
+        }
         clearInterval(heartbeatTimer);
       }).finally(() => {
         heartbeatInFlight = false;
@@ -105,6 +112,7 @@ export async function runSchedulerWorkerPoolTick(
         resolveWorkflow: options.resolveWorkflow,
         resolveHandlers: options.resolveHandlers,
         now,
+        signal: cancellation.signal,
       });
     } catch (error) {
       // Before the durable dispatch boundary, leave the claim leased for safe
@@ -122,6 +130,7 @@ export async function runSchedulerWorkerPoolTick(
       ...(result === undefined ? {} : { result }),
       ...(dispatchError === undefined ? {} : { dispatchError }),
       ...(heartbeatError === undefined ? {} : { heartbeatError }),
+      ...(leaseRenewalRejected ? { leaseRenewalRejected: true } : {}),
     };
   }));
 

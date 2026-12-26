@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { runSchedulerWorkerPoolTick } from "../src/scheduler/scheduler-worker-pool.ts";
 import { SqliteExecutionStore } from "../src/storage/sqlite-execution-store.ts";
 import { SqliteSchedulerStore } from "../src/storage/sqlite-scheduler-store.ts";
+import { SchedulerStoreConflictError } from "../src/scheduler/scheduler-store.ts";
 
 const instant = "2026-12-26T08:00:00.000Z";
 const definition = {
@@ -147,4 +148,42 @@ test("a heartbeat failure is reported without replaying or fabricating a dispatc
   assert.equal(result.completedDispatches, 1);
   assert.equal(result.dispatchErrors, 0);
   assert.equal(result.items[0].heartbeatError, "heartbeat storage unavailable");
+  assert.equal(result.items[0].leaseRenewalRejected, undefined);
+});
+
+
+test("a rejected lease renewal cooperatively cancels the active workflow handler", async (t) => {
+  const { schedulerStore, executionStore } = await setup(t, 1);
+  schedulerStore.renewOccurrenceLease = async () => {
+    throw new SchedulerStoreConflictError("The occurrence lease is no longer renewable.");
+  };
+  let handlerStarted = false;
+  const result = await runSchedulerWorkerPoolTick({
+    schedulerStore, executionStore, workerId: "pool-lease-rejected", concurrency: 1,
+    leaseMs: 1_000, heartbeatIntervalMs: 10,
+    now: () => new Date(instant),
+    resolveWorkflow: async () => definition,
+    resolveHandlers: async () => new Map([["bounded-work", async ({ input, signal }) => {
+      handlerStarted = true;
+      await new Promise((resolve, reject) => {
+        if (signal?.aborted) {
+          reject(signal.reason);
+          return;
+        }
+        const timer = setTimeout(resolve, 1_000);
+        signal?.addEventListener("abort", () => {
+          clearTimeout(timer);
+          reject(signal.reason);
+        }, { once: true });
+      });
+      return input;
+    }]]),
+  });
+
+  assert.equal(handlerStarted, true);
+  assert.equal(result.claimed, 1);
+  assert.equal(result.items[0].leaseRenewalRejected, true);
+  assert.equal(result.items[0].heartbeatError, "The occurrence lease is no longer renewable.");
+  assert.equal(result.dispatchErrors, 0);
+  assert.equal(result.items[0].result?.execution?.status, "cancelled");
 });

@@ -5,7 +5,9 @@
 - Substep 5B (deterministic interval planning and atomic due-occurrence claims): completed and CI-verified.
 - Substep 5C (durable dispatch boundary and settlement/reconciliation states): completed and CI-verified.
 - Substep 5D-1 (bounded scheduler-to-runner dispatch and durable execution reference): completed and CI-verified.
-- Substep 5D-2 (read-only reconciliation inspection against durable execution records): completed and CI-verified on commit `739b915fa1b20e2233ef765dde84b4c52da21a04` (Push run 169 and PR run 170).
+- Substep 5D-2 (read-only reconciliation inspection against durable execution records): completed and CI-verified.
+- Substep 5D-3 (owner-authorized settlement with atomic audit): completed and CI-verified.
+- O2-1 (bounded one-shot worker-pool batch): implementation added; CI pending. It is not a daemon.
 
 ## 5A — Durable configuration
 - `ScheduledWorkflow` pins project, workflow, immutable workflow version, JSON input, interval and next UTC due instant.
@@ -35,7 +37,7 @@
 - Claiming is not dispatch: no workflow is executed and no brain is woken by this substep.
 - A claim is reassignable only before the durable dispatch boundary. Once dispatch starts, an expired lease is ambiguous and requires reconciliation.
 - Stable idempotency keys help prevent duplicate effects but cannot guarantee exactly-once behavior in external systems.
-- No long-running timer daemon, heartbeat, watchdog, worker pool, manual trigger API or calendar recurrence is included.
+- O2-1 adds a one-shot bounded worker-pool batch; it does not provide a long-running timer daemon, heartbeat, watchdog, manual trigger API or calendar recurrence.
 - The brain is intended to direct ordinary operations through scoped tools and policy; the owner retains final authority over policy, budgets, permissions, approvals and emergency stop.
 
 ## Acceptance

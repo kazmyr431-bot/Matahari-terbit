@@ -29,3 +29,16 @@ No Docker, Windows, or Android implementation code is copied. The platform docum
 Tests in `tests/docker-worker-process-controller.test.mjs` cover state classification, malformed/stale identity, allowlist enforcement, exact-incarnation checks, start-only behavior, bounded command calls and failure handling.
 
 CI verifies the adapter contract and mock command boundary only. Docker Engine installation, daemon permissions, actual container runtime fault injection, Windows SCM, Android companion implementation, native-device testing, production supervisor composition and multi-host/power recovery remain unverified and are not claimed complete.
+
+
+## CI evidence
+
+Implementation commit: `b9cc7b58cda686dd7b0d44574ab37b94fbcbb29a`.
+
+- Push CI run `52016023278`: success.
+- Pull Request CI run `52016027437`: success.
+- Domain tests: 175 passed, 0 failed.
+- TypeScript typecheck: success.
+- Production build: success.
+
+These runs verify the code and mocked command boundary only; no live Docker host was available to this CI job.

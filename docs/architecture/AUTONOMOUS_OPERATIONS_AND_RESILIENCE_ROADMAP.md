@@ -90,7 +90,7 @@
 |---|---|---|---|
 | O0 | قراردادهای نسخه‌دار health، event/audit، وضعیت عملیاتی و policy decision | قراردادهای TypeScript و تست‌های امنیتی/انتقال حالت پیاده‌سازی شدند؛ CI Push #194 و PR #195 سبز روی `b38539554a753b692ce2a490aa7ec63c925e7c79` | تکمیل‌شده (قرارداد پایه؛ نه سرویس‌های اجرایی) |
 | O1 | تکمیل reconciliation مجاز occurrence در ۵د-۳ | settlement فقط برای نتیجهٔ terminal تطبیق‌یافته، policy scope مالک، audit اتمیک و concurrency test | تکمیل‌شده (policy-scoped؛ CI سبز) |
-| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، restart recovery و عدم replay مبهم | O2-1 تا O2-4a تکمیل و CI سبز؛ O2-4b ارزیابی خالص مسیر رسیدگی به lease منقضی در حال پیاده‌سازی |
+| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، restart recovery و عدم replay مبهم | O2-1 تا O2-4b تکمیل و CI سبز؛ زیرگام‌های بعدی O2 هنوز باقی‌اند |
 | O3 | مدیر عملیات مستقل از session مغز | mission supervisor، durable queue، checkpoint، timeout و بازیابی مأموریت | برنامه‌ریزی‌شده |
 | O4 | مدیر مدل‌ها و مسیریابی/failover | quota/health/latency/cost، privacy policy، circuit breaker و تست قطع provider | برنامه‌ریزی‌شده |
 | O5 | هماهنگ‌کنندهٔ آفلاین | مدل محلی از پیش آماده، محدودیت Local-only، تست قطع کامل اینترنت | برنامه‌ریزی‌شده |
@@ -150,5 +150,5 @@
 - شواهد CI: Domain contract tests، TypeScript typecheck و production build در Push #260 و PR #261 روی commit `4c0016efaa039119ae5735a1d0abaee23c8c5c5f` موفق شدند.
 - مرز O2-4a: lease منقضی فقط نشان‌دهندهٔ از دست رفتن تمدید در مهلت است، نه اثبات مرگ فرایند یا نبود side effect. reclaim کردن claim و quarantine کردن dispatch مبهم همچنان فقط از مسیر قواعد اتمیک موجود انجام می‌شود؛ این زیرگام به‌تنهایی supervisor یا recovery نیست.
 
-- **O2-4b — ارزیابی خالص مسیر رسیدگی به lease منقضی (پیاده‌سازی‌شده؛ CI در انتظار):** تابع `assessExpiredOccurrence` موردهای `claimed` را فقط نامزد بازیابی از مسیر claim اتمیک و موردهای `dispatching` را نامزد reconciliation طبقه‌بندی می‌کند. این تابع pure است، ورودی را تغییر نمی‌دهد و timestamp/وضعیت را اعتبارسنجی می‌کند.
+- **O2-4b — ارزیابی خالص مسیر رسیدگی به lease منقضی (تکمیل و CI تأییدشده):** تابع `assessExpiredOccurrence` موردهای `claimed` را فقط نامزد بازیابی از مسیر claim اتمیک و موردهای `dispatching` را نامزد reconciliation طبقه‌بندی می‌کند. این تابع pure است، ورودی را تغییر نمی‌دهد و timestamp/وضعیت را اعتبارسنجی می‌کند. Domain contract tests، TypeScript typecheck و production build در هر دو CI Push #270 و PR #271 روی commit `2c1b7d06d0a29b6853d3c0f6e14d0f62bb1f5369` موفق شدند.
 - مرز O2-4b: ارزیابی بر اساس snapshot است و اثبات مرگ worker نیست؛ هر اقدام باید با دادهٔ تازه و شرط اتمیک در store انجام شود. برای `dispatching` هیچ replay خودکاری مجاز نیست.

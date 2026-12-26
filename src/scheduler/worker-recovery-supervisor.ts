@@ -215,6 +215,3 @@ export async function runWorkerRecoverySupervisorTick(options: {
     dispatchReconciliationCandidates: expired.dispatchReconciliationCandidates,
   };
 }
-
-/** Exposes the process registry contract to host-specific adapters without granting store access. */
-export type WorkerRegistrySnapshot = readonly WorkerInstance[];

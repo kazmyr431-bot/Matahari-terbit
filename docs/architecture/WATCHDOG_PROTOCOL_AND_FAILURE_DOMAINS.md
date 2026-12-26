@@ -4,10 +4,9 @@
 
 The first executable O2-7b protocol and durable registry slice is implemented in `src/scheduler/watchdog-protocol.ts` and `src/storage/watchdog-registry-store.ts`, with tests in `tests/watchdog-protocol.test.mjs` and `tests/watchdog-registry-store.test.mjs`.
 
-- Commit: `d9ea8fc534f78cb3c6d3415083ab6a1747738f98`.
-- Push CI: https://github.com/kazmyr431-bot/Matahari-terbit/actions/runs/52004728545 — success.
-- Pull-request CI: https://github.com/kazmyr431-bot/Matahari-terbit/actions/runs/52004733584 — success.
-- Domain test suite: 130 passed, 0 failed; TypeScript typecheck and production build passed.
+- Protocol-only commit: `d9ea8fc534f78cb3c6d3415083ab6a1747738f98`; Push `52004728545` and PR `52004733584` — success.
+- Protocol + durable SQLite registry commit: `d2d68207b6df99a28a7a6a89923a0c95865a3528`; Push `52004933243` and PR `52004936418` — success.
+- Full registry test suite: Push `52004955314` and PR `52004960101` — success; 138 passed, 0 failed; TypeScript typecheck and production build passed.
 
 This is **not** a deployment of two running watchdog services. It is a pure, fail-closed topology and heartbeat protocol that later host adapters, durable storage and the wake controller can consume. Heartbeat sequence watermarks are supplied by the caller and must be persisted by the future receiver/store integration before production use.
 

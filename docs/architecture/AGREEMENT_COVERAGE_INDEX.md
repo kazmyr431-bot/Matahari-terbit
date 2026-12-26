@@ -57,3 +57,7 @@ The prior wording “two independent watchdogs” could be read as two for the e
 The agreement-reconciliation documentation commit `2cd9b084d38dac4eca4d9b944811a51bc1d77e1e` was verified by Push run #401 (`52002807485`) and PR run #402 (`52002813188`), both success. The first O2-7b protocol slice passed on commit `d9ea8fc534f78cb3c6d3415083ab6a1747738f98` (Push `52004728545`, PR `52004733584`). The durable SQLite registry and complete test suite passed on commit `d2d68207b6df99a28a7a6a89923a0c95865a3528` (Push `52004955314`, PR `52004960101`): 138 tests, typecheck and production build succeeded. PR #1 remains open and Draft, and has not been merged.
 
 No capability in this index is promoted to “implemented” by being listed here. Use the exact code/test/CI evidence in `CAPABILITIES.md` for implementation status.
+
+## O2-7b1 implementation update — pending CI
+
+The first cryptographic heartbeat-authentication slice adds Ed25519 signing/verification with identity-bound payloads, key IDs, nonce, bounded validity and fail-closed key resolution in `src/scheduler/watchdog-authentication.ts`, with tests in `tests/watchdog-authentication.test.mjs`. Research and explicit limitations are recorded in `docs/architecture/WATCHDOG_AUTHENTICATION_TRANSPORT.md`. At this documentation update the code is committed but CI has not yet been observed; do not mark it CI-verified until both Push and PR workflows pass. Vault/keystore provisioning, TLS/mTLS, receiver integration, audit/notifications and guard daemons remain unimplemented.

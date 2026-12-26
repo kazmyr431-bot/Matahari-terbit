@@ -1,0 +1,70 @@
+{
+  "brand": "Toloou",
+  "brandSubtitle": "مرکز فرماندهی هوشمند",
+  "workspace": "فضای کاری اصلی",
+  "nav": {
+    "overview": "نمای کلی",
+    "agents": "عامل‌ها",
+    "projects": "پروژه‌ها",
+    "workflows": "گردش‌کارها",
+    "connections": "اتصال‌ها",
+    "security": "امنیت",
+    "settings": "تنظیمات"
+  },
+  "header": {
+    "search": "جست‌وجو در Toloou...",
+    "notifications": "اعلان‌ها",
+    "profile": "مدیر سامانه",
+    "menu": "باز کردن منو",
+    "language": "English",
+    "followDevice": "پیروی از زبان دستگاه"
+  },
+  "welcome": "سلام، به Toloou خوش آمدی",
+  "welcomeSubtitle": "وضعیت کلی فضای کاری و بخش‌های اصلی را از اینجا دنبال کن.",
+  "demoNotice": "پیش‌نمایش رابط کاربری",
+  "demoDescription": "این نسخه نمایشی است و هنوز به موتور عامل‌ها یا داده‌های زنده متصل نشده است.",
+  "stats": {
+    "agents": "عامل‌های تعریف‌شده",
+    "projects": "پروژه‌ها",
+    "workflows": "گردش‌کارهای فعال",
+    "health": "سلامت سامانه"
+  },
+  "sample": {
+    "agentsValue": "۰",
+    "projectsValue": "۰",
+    "workflowsValue": "۰",
+    "healthValue": "در انتظار راه‌اندازی"
+  },
+  "sections": {
+    "activity": "نمای کلی فعالیت",
+    "activitySubtitle": "وقتی هسته اجرایی متصل شود، رویدادهای مهم اینجا دیده می‌شوند.",
+    "quick": "دسترسی سریع",
+    "quickSubtitle": "میان‌بُر بخش‌های اصلی Toloou",
+    "system": "وضعیت اجزای سامانه",
+    "systemSubtitle": "این موارد هنوز به پایش زنده متصل نیستند."
+  },
+  "activity": {
+    "emptyTitle": "هنوز فعالیتی ثبت نشده است",
+    "emptyText": "پس از راه‌اندازی عامل‌ها و اتصال سرویس‌ها، گزارش کارها در این بخش نمایش داده می‌شود."
+  },
+  "quick": {
+    "createAgent": "تعریف عامل جدید",
+    "newProject": "ایجاد پروژه",
+    "buildWorkflow": "ساخت گردش‌کار",
+    "manageConnections": "مدیریت اتصال‌ها"
+  },
+  "status": {
+    "waiting": "در انتظار اتصال",
+    "notConfigured": "پیکربندی نشده"
+  },
+  "footer": "Toloou مستقل از ارائه‌دهندهٔ مدل طراحی می‌شود.",
+  "navPage": {
+    "agents": "مدیریت عامل‌ها",
+    "projects": "مدیریت پروژه‌ها",
+    "workflows": "طراحی گردش‌کارها",
+    "connections": "اتصال سرویس‌ها",
+    "security": "مرکز امنیت",
+    "settings": "تنظیمات سامانه"
+  },
+  "comingSoon": "این بخش در گام‌های بعدی ساخته و به هستهٔ Toloou متصل خواهد شد."
+}

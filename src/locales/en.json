@@ -1,0 +1,70 @@
+{
+  "brand": "Toloou",
+  "brandSubtitle": "Intelligent Control Center",
+  "workspace": "Main workspace",
+  "nav": {
+    "overview": "Overview",
+    "agents": "Agents",
+    "projects": "Projects",
+    "workflows": "Workflows",
+    "connections": "Connections",
+    "security": "Security",
+    "settings": "Settings"
+  },
+  "header": {
+    "search": "Search Toloou...",
+    "notifications": "Notifications",
+    "profile": "System admin",
+    "menu": "Open menu",
+    "language": "فارسی",
+    "followDevice": "Follow device language"
+  },
+  "welcome": "Welcome to Toloou",
+  "welcomeSubtitle": "Monitor your workspace and core areas from one place.",
+  "demoNotice": "UI preview",
+  "demoDescription": "This is a prototype. It is not connected to the agent engine or live data yet.",
+  "stats": {
+    "agents": "Defined agents",
+    "projects": "Projects",
+    "workflows": "Active workflows",
+    "health": "System health"
+  },
+  "sample": {
+    "agentsValue": "0",
+    "projectsValue": "0",
+    "workflowsValue": "0",
+    "healthValue": "Awaiting setup"
+  },
+  "sections": {
+    "activity": "Activity overview",
+    "activitySubtitle": "Important events will appear here after the execution core is connected.",
+    "quick": "Quick access",
+    "quickSubtitle": "Shortcuts to Toloou's main areas",
+    "system": "System components",
+    "systemSubtitle": "These components are not connected to live monitoring yet."
+  },
+  "activity": {
+    "emptyTitle": "No activity recorded yet",
+    "emptyText": "Work reports will appear here after agents and services are configured."
+  },
+  "quick": {
+    "createAgent": "Define an agent",
+    "newProject": "Create a project",
+    "buildWorkflow": "Build a workflow",
+    "manageConnections": "Manage connections"
+  },
+  "status": {
+    "waiting": "Waiting for connection",
+    "notConfigured": "Not configured"
+  },
+  "footer": "Toloou is designed to remain model-provider independent.",
+  "navPage": {
+    "agents": "Agent management",
+    "projects": "Project management",
+    "workflows": "Workflow designer",
+    "connections": "Service connections",
+    "security": "Security center",
+    "settings": "System settings"
+  },
+  "comingSoon": "This area will be built and connected to Toloou's core in a later step."
+}

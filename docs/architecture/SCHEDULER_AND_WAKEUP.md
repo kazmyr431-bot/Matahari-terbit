@@ -1,14 +1,15 @@
-# Durable Scheduler, Occurrences and Wake-up
-
 ## Status
-- Substep 5A (durable schedule/control configuration): completed and CI-verified.
-- Substep 5B (deterministic interval planning and atomic due-occurrence claims): completed and CI-verified.
-- Substep 5C (durable dispatch boundary and settlement/reconciliation states): completed and CI-verified.
-- Substep 5D-1 (bounded scheduler-to-runner dispatch and durable execution reference): completed and CI-verified.
-- Substep 5D-2 (read-only reconciliation inspection against durable execution records): completed and CI-verified.
-- Substep 5D-3 (owner-authorized settlement with atomic audit): completed and CI-verified.
-- O2-1 (bounded one-shot worker-pool batch): completed and CI-verified on commit `4e00677e2e7fc25d0ecd3f59e965415f76d25f51` (Push #214 and PR #215). It is not a daemon.\n- O2-2 (lifecycle-managed serialized loop): completed and CI-verified on commit `7058d35ea92af45c136bb0c2f88532e157bfee40` (Push #228 and PR #229).
-- O2-3a (durable occurrence lease-renewal primitive): implementation submitted; CI verification pending. It is not yet a periodic worker heartbeat.
+- Substeps 5A, 5B, 5C, 5D-1, 5D-2 and 5D-3: completed and CI-verified.
+- O2-1 (bounded one-shot worker-pool batch): completed and CI-verified.
+- O2-2 (lifecycle-managed serialized loop): completed and CI-verified.
+- O2-3a (durable occurrence lease-renewal primitive): completed and CI-verified.
+- O2-3b (periodic worker heartbeat): completed and CI-verified.
+- O2-3c (cooperative cancellation on deterministic lease conflict): completed and CI-verified.
+- O2-4a/4b (expired lease inventory and pure assessment): completed and CI-verified.
+- O2-5 (durable global concurrency/backpressure): completed and CI-verified.
+- O2-6b (durable worker registry/lifecycle): completed and CI-verified.
+- O2-6c (worker recovery supervisor coordinator contract): completed and CI-verified on commit 4295cef29b3673aad1c30903d1feceadac25c32f (Push #320 / PR #321); docs synchronized on 26f7bd56759f0516608a5d21666786b314f0e4d2 (Push #323 / PR #324).
+- O2-7 (independent manager watchdog and host-level recovery): planned; not implemented.
 
 ## 5A — Durable configuration
 - `ScheduledWorkflow` pins project, workflow, immutable workflow version, JSON input, interval and next UTC due instant.
@@ -94,11 +95,12 @@
 The current repository does not yet contain a server authentication/session layer or an owner-facing API route. Therefore the `ownerId` and granted scopes passed to this operation must come from a trusted server-side identity/policy context; they must never be accepted directly from browser input or model output. This substep enforces policy claims and transactional integrity, but does not itself authenticate the human owner. Wiring trusted claims into a protected backend endpoint is a later backend/authentication task.
 
 ## Next
-Substep 5D-3 should add explicit owner-authorized settlement of verified terminal matches with an audit record and concurrency protection; it must not resume ambiguous work automatically.
+The scheduler/worker foundation through O2-6c is complete and CI-verified. The next reliability package is O2-7: independent watchdogs, host-specific service adapters, durable restart/backoff, hung-process handling, offline coordinator and external power recovery. This is planned, not already implemented.
 
-## O2-3a — Durable lease renewal primitive (CI pending)
-
-- `SchedulerStore.renewOccurrenceLease` extends an unexpired lease only when the supplied worker still owns an occurrence in `claimed` or `dispatching`.
-- Renewal uses a transactional compare-and-set over occurrence state, prior lease expiry and snapshot; it never shortens an existing lease.
-- Expired leases, wrong workers, missing occurrences and terminal states are rejected.
-- This is a storage primitive only. Periodic heartbeat scheduling, worker liveness records and automatic heartbeat-failure handling remain future work.
+## Current heartbeat and recovery semantics
+- Worker lease renewal and heartbeat are implemented; heartbeat expiry is only a suspicion signal.
+- A trusted host-specific process controller must independently inspect process state before restart. O2-6c defines the adapter contract but does not ship Linux/Windows/Android/container adapters.
+- A process reported running or unknown is not restarted. A confirmed dead process may be restarted with an idempotency key; the replacement registers a new process instance.
+- Durable restart backoff, crash-loop quarantine, hung-process termination and multi-host/hardware recovery remain O2-7 work.
+- Non-cooperative handlers require OS-managed child processes/containers; supervisor termination is scoped to Toloou-owned process boundaries, followed by evidence preservation and side-effect reconciliation.
+- If the whole host is powered off, recovery requires a second host or independent hardware/power-management path; same-device software cannot execute while powered off.

@@ -13,6 +13,7 @@ export interface SchedulerWorkerPoolTickOptions {
   workerId: string;
   concurrency: number;
   leaseMs: number;
+  heartbeatIntervalMs?: number;
   resolveWorkflow: (occurrence: SchedulerOccurrence) => Promise<WorkflowDefinition | undefined>;
   resolveHandlers?: (occurrence: SchedulerOccurrence) => Promise<ReadonlyMap<string, NodeHandler> | undefined>;
   now?: () => Date;
@@ -22,6 +23,7 @@ export interface SchedulerWorkerPoolItem {
   occurrenceId: string;
   result?: SchedulerDispatchResult;
   dispatchError?: string;
+  heartbeatError?: string;
 }
 
 export interface SchedulerWorkerPoolTickResult {
@@ -52,6 +54,12 @@ export async function runSchedulerWorkerPoolTick(
     throw new TypeError("resolveWorkflow is required.");
   }
 
+  const heartbeatIntervalMs = options.heartbeatIntervalMs ?? Math.max(250, Math.floor(options.leaseMs / 3));
+  if (!Number.isInteger(heartbeatIntervalMs) || heartbeatIntervalMs < 1
+    || heartbeatIntervalMs > Math.floor(options.leaseMs / 2)) {
+    throw new RangeError("heartbeatIntervalMs must be an integer between 1 and half of leaseMs.");
+  }
+
   const now = options.now ?? (() => new Date());
   const claimedAt = now();
   if (!(claimedAt instanceof Date) || !Number.isFinite(claimedAt.getTime())) {
@@ -66,8 +74,30 @@ export async function runSchedulerWorkerPoolTick(
   });
 
   const items = await Promise.all(occurrences.map(async (occurrence): Promise<SchedulerWorkerPoolItem> => {
+    let heartbeatError: string | undefined;
+    let heartbeatInFlight = false;
+    let heartbeatPromise: Promise<void> | undefined;
+    let result: SchedulerDispatchResult | undefined;
+    let dispatchError: string | undefined;
+
+    const heartbeatTimer = setInterval(() => {
+      if (heartbeatInFlight || heartbeatError !== undefined) return;
+      heartbeatInFlight = true;
+      heartbeatPromise = options.schedulerStore.renewOccurrenceLease({
+        occurrenceId: occurrence.occurrenceId,
+        workerId,
+        now: now().toISOString(),
+        leaseMs: options.leaseMs,
+      }).then(() => undefined).catch((error: unknown) => {
+        heartbeatError = error instanceof Error ? error.message : "Unknown scheduler lease heartbeat error.";
+        clearInterval(heartbeatTimer);
+      }).finally(() => {
+        heartbeatInFlight = false;
+      });
+    }, heartbeatIntervalMs);
+
     try {
-      const result = await dispatchSchedulerOccurrence({
+      result = await dispatchSchedulerOccurrence({
         schedulerStore: options.schedulerStore,
         executionStore: options.executionStore,
         occurrence,
@@ -76,15 +106,23 @@ export async function runSchedulerWorkerPoolTick(
         resolveHandlers: options.resolveHandlers,
         now,
       });
-      return { occurrenceId: occurrence.occurrenceId, result };
     } catch (error) {
       // Before the durable dispatch boundary, leave the claim leased for safe
       // expiry/reclaim. Never invent a terminal result or replay an uncertain run.
-      return {
-        occurrenceId: occurrence.occurrenceId,
-        dispatchError: error instanceof Error ? error.message : "Unknown scheduler dispatch error.",
-      };
+      dispatchError = error instanceof Error ? error.message : "Unknown scheduler dispatch error.";
+    } finally {
+      // Stop future renewals and wait for any renewal already in flight before
+      // returning a terminal dispatch result.
+      clearInterval(heartbeatTimer);
+      if (heartbeatPromise) await heartbeatPromise;
     }
+
+    return {
+      occurrenceId: occurrence.occurrenceId,
+      ...(result === undefined ? {} : { result }),
+      ...(dispatchError === undefined ? {} : { dispatchError }),
+      ...(heartbeatError === undefined ? {} : { heartbeatError }),
+    };
   }));
 
   return {

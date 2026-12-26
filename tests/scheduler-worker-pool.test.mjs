@@ -94,3 +94,57 @@ test("a pre-dispatch conflict is reported and remains a leased claim, not a fals
   });
   assert.equal(claimed, undefined);
 });
+
+
+test("renews an active occurrence lease while its worker dispatch is in flight", async (t) => {
+  const { schedulerStore, executionStore } = await setup(t, 1);
+  let clock = Date.parse(instant);
+  let renewals = 0;
+  const originalRenew = schedulerStore.renewOccurrenceLease.bind(schedulerStore);
+  schedulerStore.renewOccurrenceLease = async (options) => {
+    renewals += 1;
+    clock += 400;
+    return originalRenew({ ...options, now: new Date(clock).toISOString() });
+  };
+
+  const result = await runSchedulerWorkerPoolTick({
+    schedulerStore, executionStore, workerId: "pool-heartbeat", concurrency: 1,
+    leaseMs: 1_000, heartbeatIntervalMs: 10,
+    now: () => new Date(clock),
+    resolveWorkflow: async () => definition,
+    resolveHandlers: async () => new Map([["bounded-work", async ({ input }) => {
+      await new Promise((resolve) => setTimeout(resolve, 70));
+      return input;
+    }]]),
+  });
+
+  assert.equal(result.completedDispatches, 1);
+  assert.equal(result.items[0].heartbeatError, undefined);
+  assert.ok(renewals >= 1);
+  const [storedRow] = schedulerStore.db.prepare(
+    "SELECT snapshot_json FROM scheduler_occurrences WHERE schedule_id = ?",
+  ).all("schedule-0");
+  const storedOccurrence = JSON.parse(storedRow.snapshot_json);
+  assert.equal(storedOccurrence.state, "succeeded");
+  assert.ok(Date.parse(storedOccurrence.leaseExpiresAt) > Date.parse(instant) + 1_000);
+});
+
+test("a heartbeat failure is reported without replaying or fabricating a dispatch result", async (t) => {
+  const { schedulerStore, executionStore } = await setup(t, 1);
+  schedulerStore.renewOccurrenceLease = async () => { throw new Error("heartbeat storage unavailable"); };
+  const result = await runSchedulerWorkerPoolTick({
+    schedulerStore, executionStore, workerId: "pool-heartbeat-failure", concurrency: 1,
+    leaseMs: 1_000, heartbeatIntervalMs: 10,
+    now: () => new Date(instant),
+    resolveWorkflow: async () => definition,
+    resolveHandlers: async () => new Map([["bounded-work", async ({ input }) => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return input;
+    }]]),
+  });
+
+  assert.equal(result.claimed, 1);
+  assert.equal(result.completedDispatches, 1);
+  assert.equal(result.dispatchErrors, 0);
+  assert.equal(result.items[0].heartbeatError, "heartbeat storage unavailable");
+});

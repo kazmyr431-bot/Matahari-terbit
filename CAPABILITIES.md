@@ -601,3 +601,13 @@
 - [x] رد تمدید lease منقضی، worker نامعتبر و وضعیت نهایی.
 - [ ] اتصال heartbeat دوره‌ای به worker pool هنوز انجام نشده است.
 - [ ] آزمون‌ها، typecheck، build و CI برای این زیرگام در انتظار تأیید هستند.
+
+
+## وضعیت اجرایی زیرگام O2-3 — تمدید lease و heartbeat worker pool
+
+- [x] primitive تمدید lease به‌صورت اتمیک و فقط برای worker مالک در وضعیت‌های `claimed` و `dispatching`؛ lease منقضی، worker اشتباه و occurrence نهایی رد می‌شوند.
+- [x] اتصال heartbeat دوره‌ای به هر dispatch فعال worker pool با فاصلهٔ پیش‌فرض یک‌سوم lease و امکان تنظیم محدودتر برای آزمون/محیط.
+- [x] جلوگیری از heartbeat هم‌زمان برای یک occurrence؛ پاک‌سازی timer در پایان dispatch و انتظار برای تمدید در حال اجرا.
+- [x] گزارش خطای heartbeat بدون جعل نتیجهٔ dispatch یا replay خودکار.
+- [ ] این زیرگام پس از عبور Domain tests، TypeScript typecheck، build و هر دو CI Push/PR تکمیل و تأییدشده محسوب می‌شود.
+- [ ] تشخیص worker مرده، process supervisor، backpressure سراسری و restart recovery در زیرگام‌های بعدی باقی می‌مانند.

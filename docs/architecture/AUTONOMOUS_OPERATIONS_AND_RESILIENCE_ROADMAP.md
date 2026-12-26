@@ -127,11 +127,11 @@
 - زیرگام‌های scheduler تا ۵د-۲ دارای کد و CI موفق روی commit `739b915fa1b20e2233ef765dde84b4c52da21a04` هستند.
 - O0 قرارداد پایه در `src/operations/operational-contracts.ts` و `tests/operational-contracts.test.mjs` پیاده‌سازی شده؛ Domain contract tests، TypeScript typecheck و production build در هر دو CI Push #194 و PR #195 روی commit `b38539554a753b692ce2a490aa7ec63c925e7c79` موفق‌اند. این milestone به معنی وجود health monitor، audit persistence یا policy service اجرایی نیست.
 - ۵د-۳ settlement policy-scoped پیاده‌سازی و در CI تأیید شده است: فقط execution نهایی با project/workflow/version/idempotency/input منطبق پذیرفته می‌شود؛ policy scope مالک بررسی و تغییر وضعیت + audit در یک تراکنش اتمیک ثبت می‌شوند. این milestone احراز هویت، endpoint سرور یا اتصال claimهای واقعی حساب مالک را فراهم نمی‌کند؛ فراخوان باید از مسیر سرور مورداعتماد و پس از احراز هویت انجام شود.
-- O2-1 یک batch یک‌بارهٔ worker pool با سقف concurrency و dispatch پایدار پیاده‌سازی و در هر دو CI Push #212 و PR #213 تأیید شده است؛ daemon، heartbeat، backpressure سراسری و graceful shutdown هنوز تکمیل نشده‌اند. supervisor مأموریت، مدیر مدل‌ها، هماهنگ‌کنندهٔ آفلاین، دو نگهبان، Wake Controller و تعمیرکار نیز هنوز قابلیت اجرایی تکمیل‌شده نیستند.
+- O2-1 یک batch یک‌بارهٔ worker pool با سقف concurrency و dispatch پایدار پیاده‌سازی و در هر دو CI Push #214 و PR #215 تأیید شده است؛ daemon، heartbeat، backpressure سراسری و graceful shutdown هنوز تکمیل نشده‌اند. supervisor مأموریت، مدیر مدل‌ها، هماهنگ‌کنندهٔ آفلاین، دو نگهبان، Wake Controller و تعمیرکار نیز هنوز قابلیت اجرایی تکمیل‌شده نیستند.
 
 
 ## جزئیات زیرگام‌های O2
 
-- **O2-1 — batch محدود:** `runSchedulerWorkerPoolTick` claimها را تا سقف concurrency می‌گیرد و از dispatcher پایدار استفاده می‌کند؛ یک فراخوانی یک‌باره است و daemon نیست. تکمیل و CI-تأییدشده روی commit `d669700e729d350f1af7890811cec19a8a1c5748` (Push #216 و PR #217).
+- **O2-1 — batch محدود:** `runSchedulerWorkerPoolTick` claimها را تا سقف concurrency می‌گیرد و از dispatcher پایدار استفاده می‌کند؛ یک فراخوانی یک‌باره است و daemon نیست. تکمیل و CI-تأییدشده روی commit `d669700e729d350f1af7890811cec19a8a1c5748` (Push #214 و PR #215).
 - **O2-2 — حلقهٔ lifecycle-managed (تکمیل و CI-تأییدشده):** `startManagedSchedulerLoop` نخستین tick را اجرا می‌کند، tickها را بدون هم‌پوشانی و با فاصله پس از پایان هر tick زمان‌بندی می‌کند، خطای گذرا را گزارش می‌دهد و در `stop()` زمان‌بندی بعدی را متوقف کرده و منتظر tick جاری می‌ماند. Domain tests، typecheck و build در Push #228 و PR #229 روی commit `7058d35ea92af45c136bb0c2f88532e157bfee40` موفق شدند.
 - مرز O2-2: لغو اجباری handler یا side effect انجام نمی‌دهد؛ توقف آن graceful است. heartbeat، backpressure سراسری، supervisor فرایند و بازیابی پس از restart هنوز زیرگام‌های بعدی‌اند.

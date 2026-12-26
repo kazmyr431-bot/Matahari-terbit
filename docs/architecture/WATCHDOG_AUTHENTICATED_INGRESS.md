@@ -19,7 +19,7 @@ The heartbeat update and audit insert are all-or-nothing. A duplicate audit even
 - Schema version 1 is upgraded transactionally to version 2; existing topology and heartbeat rows are preserved.
 - `watchdog_security_audit_events` stores event ID, fixed event type/outcome, server/guard/instance/role, sequence, key ID, nonce digest and receiver timestamp.
 - The public read method is bounded to at most 1,000 rows per query and can filter by server.
-- This slice records accepted, cryptographically verified heartbeat events only. Authentication failures and registry rejections are not written into this durable table: unauthenticated callers must not be able to force unbounded database writes. A separate rate-limited security telemetry sink is future work.
+- This durable slice records accepted, cryptographically verified heartbeat events only. Authentication failures and registry rejections are not written into SQLite: unauthenticated callers must not be able to force unbounded database writes. O2-7b4 adds an optional, fixed-cardinality in-memory aggregate sink with per-reason per-window caps; it is volatile telemetry, not a durable audit trail.
 - Accepted heartbeat events are append-only in this implementation and will grow with accepted heartbeat volume. Production retention, archival, disk budgeting, tamper-evident export and rate limiting must be defined before high-volume deployment; this package does not claim those controls.
 
 ## Trust boundaries
@@ -33,8 +33,12 @@ The heartbeat update and audit insert are all-or-nothing. A duplicate audit even
 
 - IETF RFC 9421 explains that message signatures do not replace TLS confidentiality, recommends covering all processing-relevant message components, and discusses nonces, timestamps and expiry to limit replay. Toloou's typed Ed25519 envelope is not represented as RFC 9421 wire-compatible.
   Reference: https://www.rfc-editor.org/rfc/rfc9421.html
-- OWASP Logging Cheat Sheet recommends recording security-relevant successes/failures with useful event context, sanitizing untrusted data, excluding secrets, and protecting logging availability against resource exhaustion. This slice records only authenticated successes in SQLite; unauthenticated failures need a separate bounded sink.
+- OWASP Logging Cheat Sheet recommends recording security-relevant events with useful context, sanitizing untrusted data, excluding secrets, and ensuring logging cannot exhaust disk or transaction-log resources. The accepted-event ledger is durable; rejected ingress uses only the bounded aggregate telemetry described below.
   Reference: https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html
+- OWASP Denial of Service Cheat Sheet recommends limiting request-driven resource consumption and applying rate controls at ingress. The in-memory telemetry cap limits telemetry amplification only; it does not reduce signature-verification work or replace transport-level rate limiting.
+  Reference: https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html
+- NIST SP 800-92 frames log management around event volume, available resources, storage, analysis and lifecycle. The fixed-cardinality volatile sink deliberately avoids unbounded event rows pending a separately governed durable pipeline.
+  Reference: https://csrc.nist.gov/pubs/sp/800/92/final
 - SQLite transaction documentation describes all-or-nothing commit/rollback behavior. The heartbeat and audit insert share one better-sqlite3 transaction.
   References: https://www.sqlite.org/lang_transaction.html and https://www.sqlite.org/atomiccommit.html
 
@@ -44,12 +48,14 @@ The heartbeat update and audit insert are all-or-nothing. A duplicate audit even
 - `src/storage/watchdog-registry-store.ts`
 - `tests/watchdog-heartbeat-receiver.test.mjs`
 - `tests/watchdog-security-audit.test.mjs`
+- `src/scheduler/watchdog-ingress-telemetry.ts`
+- `tests/watchdog-ingress-telemetry.test.mjs`
 
 Coverage includes successful signed ingress with audit metadata, replay rejection, key/signature failures, unregistered identity, atomic rollback when the audit insert fails, nonce hashing, bounded audit reads and schema migration without topology loss.
 
 ## Remaining work
 
-1. Add a bounded/rate-limited sink for authentication failures and rejected registry attempts without allowing unauthenticated disk exhaustion.
+1. Wire the optional in-memory rejection telemetry into the eventual production composition root and an authorized manager health surface; add an explicit retention/alerting policy before any durable export.
 2. Define retention, archival, disk budgeting and tamper-evident export for the accepted-event ledger.
 3. Add the production Vault/OS-keystore adapter and per-guard enrollment, rotation and revocation workflow.
 4. Add TLS/mTLS transport, peer identity authorization, rate limits and request-size controls.
@@ -57,3 +63,12 @@ Coverage includes successful signed ingress with audit metadata, replay rejectio
 6. Add cross-host fault-injection, restart backoff, owner-rest and multi-host recovery tests.
 
 No claim of deployed network security or 20-day unattended operation is made.
+
+
+## O2-7b4 — bounded rejection telemetry
+
+`BoundedWatchdogIngressTelemetry` maintains only nine fixed reason counters. Each reason is capped at a configured number of recorded events per time window; excess attempts increment a saturating suppression counter. Window rollover clears the prior aggregate. No per-request event objects, caller-supplied identifiers, raw envelopes, nonce, signatures or keys are stored.
+
+`WatchdogHeartbeatReceiver` accepts the telemetry sink as an optional dependency and reports authentication failures and registry rejections. Sink exceptions are isolated and cannot change the receiver's fail-closed result.
+
+This is intentionally volatile, process-local operational telemetry. It is not a durable security audit record, does not survive process restart, and does not limit requests or Ed25519 verification CPU. A future HTTP/IPC transport must enforce request size and rate limits before calling the receiver, and production must explicitly wire and export these counters under a bounded retention policy.

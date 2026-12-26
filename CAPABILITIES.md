@@ -793,7 +793,7 @@
 - خاموشی کامل گوشی/سرور به میزبان دوم یا قابلیت سخت‌افزاری/مدیریت برق مستقل نیاز دارد؛ نرم‌افزار دستگاه خاموش نمی‌تواند خودش را روشن کند.
 - هدف ۲۰ روز بدون حضور روزمرهٔ مالک با fault-injection و SLO آزموده شود.
 - heartbeat فقط نشانهٔ مشکوک‌بودن است؛ مرگ با مشاهدهٔ مستقل OS/service manager تأیید شود. handler غیرهمکار باید در process/container جدا اجرا شود تا supervisor میزبان مرز فرایند تحت مالکیت را مدیریت کند.
-- قرارداد اولیهٔ ارزیابی topology و heartbeat برای جفت نگهبان per-server در `src/scheduler/watchdog-protocol.ts` و تست‌های آن در `tests/watchdog-protocol.test.mjs` پیاده‌سازی و CI تأیید شده است: commit `d9ea8fc534f78cb3c6d3415083ab6a1747738f98`، Push run `52004728545` و PR run `52004733584` هر دو success؛ ۱۳۰ تست دامنه، typecheck و production build موفق. این فقط قرارداد اجرایی خالص است، نه استقرار daemon، transport احرازشده یا ذخیره‌سازی پایدار sequence. جزئیات و محدودیت‌ها در `docs/architecture/WATCHDOG_PROTOCOL_AND_FAILURE_DOMAINS.md` است.
+- قرارداد ارزیابی topology و heartbeat برای جفت نگهبان per-server در `src/scheduler/watchdog-protocol.ts` و ذخیره‌ساز پایدار topology/heartbeat/sequence در `src/storage/watchdog-registry-store.ts` اضافه شده‌اند. نسخهٔ پروتکل خالص در commit `d9ea8fc534f78cb3c6d3415083ab6a1747738f98` با Push `52004728545` و PR `52004733584` (۱۳۰ تست، typecheck و build) موفق CI گرفته است؛ نسخهٔ توسعه‌یافتهٔ ذخیره‌ساز در انتظار CI commit جدید است. هنوز daemonهای مستقل، transport رمزنگاری‌شده، اعلان/audit یکپارچه و provisioning چندمیزبانه پیاده‌سازی نشده‌اند. جزئیات و محدودیت‌ها در `docs/architecture/WATCHDOG_PROTOCOL_AND_FAILURE_DOMAINS.md` است.
 
 ## ۳۳. اسکنر رویدادمحور و مرکز پیام مشتری
 - پایش عامل، اعتبار/بودجه، پروژه، workflow، browser، repo/CI، VM/emulator، گوشی واقعی، سرور، شبکه، مدل و حساب اجتماعی.

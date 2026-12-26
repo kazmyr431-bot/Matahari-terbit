@@ -1,7 +1,9 @@
 # Capability Hub and Secret Vault Architecture
 
 ## Purpose
-The Capability Hub is the central capability supply plane for Toloou. It is not merely a project archive. It discovers, validates, provisions, versions and revokes the tools, connectors, skills, environments and services agents need. It is independent from agent repositories and from the secret vault.
+The Capability Hub is one of Toloou's core platform pillars and the central capability supply plane. It is not merely a project archive. It discovers, validates, provisions, versions and revokes the tools, connectors, skills, environments and services agents need. It is independent from agent repositories and from the secret vault.
+
+The Hub must let agents discover, request, install, test, replace, upgrade, disable and remove capabilities through stable contracts and isolated lifecycle stages, without requiring unrelated core subsystems to be rewritten. Compatibility is established by contract and integration evidence, not assumed.
 
 ## Plane separation
 - **Capability control plane:** catalog, manifests, policy checks, package lifecycle, dependency graph and entitlement decisions.
@@ -48,8 +50,10 @@ Installing a connector and authorizing access to a specific account/data set are
 - Each entry records author identity (or protected reporter token), timestamp, subject, mission, evidence references, conflict-of-interest declarations, review state and resolution.
 - Agents may criticize leadership without retaliation. The system must not suppress criticism merely because it challenges the manager.
 - A manager cannot erase complaints, rewrite audit history, revoke the reporter's unrelated access or unilaterally appoint itself permanent successor.
-- Succession uses a predeclared owner-approved policy: independent reviewers, evidence thresholds, conflict checks, response opportunity, owner confirmation or a previously authorized fallback succession procedure.
-- A vote or coalition proposal is evidence/input, never automatic authority to seize owner control, secrets, policies or infrastructure.
+- Succession is governed by a written, predeclared owner policy: verifiable evidence thresholds, independent reviewers, conflict-of-interest checks, a response opportunity for the manager under review, reasoned decision records and an append-only audit trail.
+- Secret ballots, majority votes, agent coalitions or a single agent's decision never independently authorize removal, suspension or replacement of the manager. A vote or coalition proposal is advisory evidence/input only, not a source of authority.
+- Explicit owner confirmation is required for a manager change. The only exception is a narrowly scoped emergency succession procedure that the owner explicitly approved in advance, with defined triggers, limits, duration and subsequent review.
+- No complaint or succession workflow may transfer owner identity, policy-root authority, Secret Vault ownership, audit integrity or emergency-stop control.
 
 ## Modular add/remove lifecycle
 - Capabilities are isolated packages with stable, versioned APIs and explicit dependency declarations.

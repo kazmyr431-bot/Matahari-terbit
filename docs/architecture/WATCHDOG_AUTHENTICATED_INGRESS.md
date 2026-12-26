@@ -72,3 +72,5 @@ No claim of deployed network security or 20-day unattended operation is made.
 `WatchdogHeartbeatReceiver` accepts the telemetry sink as an optional dependency and reports authentication failures and registry rejections. Sink exceptions are isolated and cannot change the receiver's fail-closed result.
 
 This is intentionally volatile, process-local operational telemetry. It is not a durable security audit record, does not survive process restart, and does not limit requests or Ed25519 verification CPU. A future HTTP/IPC transport must enforce request size and rate limits before calling the receiver, and production must explicitly wire and export these counters under a bounded retention policy.
+
+**Verification:** commit `30b11241cd0da63b5579cf8ec6df1f83f79c3c6e`; Push run `52011061576` and PR run `52011065382` both succeeded. Each run passed all 164 domain tests, TypeScript typecheck and production build.

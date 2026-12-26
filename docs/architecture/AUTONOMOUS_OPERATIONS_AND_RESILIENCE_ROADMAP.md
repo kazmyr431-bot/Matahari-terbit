@@ -284,7 +284,7 @@ A fixed-cardinality in-memory telemetry sink now aggregates only allowlisted aut
 
 The sink retains no request payload, server/guard/instance identifier, nonce, signature, key material or arbitrary caller-controlled string. It is volatile and process-local by design: it is not a durable audit ledger, does not provide cross-restart evidence, and does not rate-limit network ingress or the cryptographic verification cost. Network request-size/rate controls must be enforced at the eventual transport edge before signature verification. Durable export, retention, alerting and production composition wiring remain separate tasks.
 
-**Status:** code and tests committed; CI verification pending. Files: `src/scheduler/watchdog-ingress-telemetry.ts`, `src/scheduler/watchdog-heartbeat-receiver.ts`, `tests/watchdog-ingress-telemetry.test.mjs`.
+**Status:** implemented and CI-verified on commit `30b11241cd0da63b5579cf8ec6df1f83f79c3c6e`; Push run `52011061576` and PR run `52011065382` both succeeded with 164/164 domain tests, TypeScript typecheck and production build. Files: `src/scheduler/watchdog-ingress-telemetry.ts`, `src/scheduler/watchdog-heartbeat-receiver.ts`, `tests/watchdog-ingress-telemetry.test.mjs`.
 
 Research/design comparison:
 - OWASP Logging Cheat Sheet: classify and test security events while ensuring logging cannot exhaust disk or transaction-log resources. https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html

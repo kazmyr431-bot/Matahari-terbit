@@ -7,7 +7,7 @@
 - Substep 5D-1 (bounded scheduler-to-runner dispatch and durable execution reference): completed and CI-verified.
 - Substep 5D-2 (read-only reconciliation inspection against durable execution records): completed and CI-verified.
 - Substep 5D-3 (owner-authorized settlement with atomic audit): completed and CI-verified.
-- O2-1 (bounded one-shot worker-pool batch): completed and CI-verified on commit `4e00677e2e7fc25d0ecd3f59e965415f76d25f51` (Push #212 and PR #213). It is not a daemon.
+- O2-1 (bounded one-shot worker-pool batch): completed and CI-verified on commit `4e00677e2e7fc25d0ecd3f59e965415f76d25f51` (Push #212 and PR #213). It is not a daemon.\n- O2-2 (lifecycle-managed serialized loop): implementation added; CI verification pending.
 
 ## 5A — Durable configuration
 - `ScheduledWorkflow` pins project, workflow, immutable workflow version, JSON input, interval and next UTC due instant.

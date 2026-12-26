@@ -1065,3 +1065,11 @@
 - Status: implemented and CI-verified on code/test commit f655894c113779a7e408b8933b291224e641e9eb; Push run 52012282982 and PR run 52012287346 both passed 169/169 domain tests, TypeScript typecheck and production build.
 - Default policy: 5-second base delay, 15-minute cap, ±20% jitter, five attempts per 60-minute window, and 10-minute healthy-stability reset.
 - Boundary: library/supervisor integration only. No production daemon deployment, host installation, operator audit receipt, alert delivery, multi-host/power recovery or 20-day soak test is claimed.
+
+
+### O2-7d1 — Docker worker process adapter (implementation slice)
+- Added `src/scheduler/docker-worker-process-controller.ts` implementing the existing worker process controller for explicitly allowlisted, pre-provisioned Docker containers.
+- Uses argument-safe `execFile` invocation, bounded timeouts, exact `State.StartedAt` incarnation fencing, fail-closed state inspection and start-only recovery; it does not create, remove, stop, reconfigure or deploy containers.
+- Added `tests/docker-worker-process-controller.test.mjs` for state classification, malformed/stale identity, allowlist, refusal paths, start-only behavior and command failures.
+- Status: implementation submitted for CI verification. This does not verify a live Docker daemon, production composition, Windows Service Control Manager, Android companion, host power recovery or multi-host operation.
+- References: Docker restart/lifecycle docs; Microsoft Windows Service Control Manager; Android background-task and foreground-service restrictions. See `docs/architecture/DOCKER_WORKER_PROCESS_CONTROLLER.md`.

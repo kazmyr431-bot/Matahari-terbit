@@ -60,3 +60,7 @@ Tests cover valid signatures, payload tampering, wrong keys, unknown/revoked key
 5. Add fault-injection, restart-backoff, owner-rest and multi-host recovery tests.
 
 No 20-day unattended availability claim is made by this slice.
+
+## CI verification
+
+Commit: `ceeb8f3e1a6cdfaedee2a28a196eeb0ecd02c1ad`. Push run #453 (`52005766000`) and PR run #454 (`52005770933`) both succeeded. The full domain suite reported 149 passed, 0 failed; TypeScript typecheck and production build passed. This verifies this library and its tests, not deployment of a production key service or transport.

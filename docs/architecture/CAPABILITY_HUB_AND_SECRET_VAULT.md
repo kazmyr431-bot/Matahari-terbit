@@ -124,3 +124,25 @@ An agent assigned to owner-phone operations requests a capability by purpose and
 
 ## Status
 Architecture specification only. Implementation requires separate milestones for catalog/manifest, package sandbox, connector SDK, vault/broker, governance ledger, lab provisioning and modular lifecycle.
+
+## Toloou Store — owner-facing catalog
+
+The Toloou Store is the private owner-facing product surface for discovering and managing capabilities. It is related to, but not interchangeable with, the Capability Hub.
+
+- **Store:** catalog, search, category pages, package detail, compatibility/cost/permission comparison, install/enable/disable/update/replace/uninstall/rollback UX inside the Toloou Android app.
+- **Capability Hub:** backend supply plane that resolves packages, validates manifests and dependencies, provisions sandboxes/connectors/tools, runs lifecycle checks and activates or revokes capabilities.
+- **Secret Vault:** separate secret boundary; Store and Hub display requested scopes and connection status, never raw secret values.
+- **Agent repositories:** isolated source/workspaces belonging to individual agents/projects; not a package catalog.
+- **Project Forge / Delivery Vault:** central project integration, QA, preview and immutable delivery artifacts; not the Store.
+
+### Store package contract
+Every listing must expose purpose, publisher/source, version, compatibility, dependencies, permissions/scopes, required accounts, cost/resource estimate, license/provenance/signature, sandbox/test status, health, limitations, changelog and rollback target. Installation never silently grants account/device/data permissions.
+
+Unknown or untrusted packages begin quarantined. No package may silently gain permissions or raw Vault access by being installed.
+
+### Owner-controlled lifecycle
+Discover and inspect; evaluate source/compatibility/dependencies/permissions/cost/license/risk; install in isolated Development/Staging; connect accounts and grant scopes separately; run manifest/contract/integration/security/health tests; obtain independent review as required; promote internally to Stable under owner policy; monitor; update/replace/disable/uninstall/rollback with dependency and migration checks.
+
+The Store is private and owner-controlled. Public distribution and third-party marketplace behavior are not assumed. The Android app is the management surface; heavy provisioning and testing may execute on backend workers.
+
+**Status:** Product/architecture requirement. Store UI, catalog API and lifecycle runtime remain unimplemented until code and CI evidence exist.

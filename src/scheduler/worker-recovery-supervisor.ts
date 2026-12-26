@@ -29,6 +29,7 @@ export type WorkerRecoveryDisposition =
   | "healthy"
   | "not_suspected"
   | "replacement_already_healthy"
+  | "replacement_starting"
   | "process_still_running"
   | "process_state_unknown"
   | "restarted"
@@ -134,7 +135,21 @@ export async function runWorkerRecoverySupervisorTick(options: {
       continue;
     }
     if (healthyWorkerIds.has(worker.workerId)) {
-      items.push({ ...base, disposition: "replacement_already_healthy" });
+      try {
+        await options.workerRegistry.transitionWorker({
+          workerId: worker.workerId,
+          instanceId: worker.instanceId,
+          now: options.now,
+          state: "stopped",
+        });
+        items.push({ ...base, disposition: "replacement_already_healthy" });
+      } catch (error) {
+        items.push({
+          ...base,
+          disposition: "registry_transition_error",
+          reason: error instanceof Error ? error.message : "Could not retire the superseded worker incarnation.",
+        });
+      }
       continue;
     }
 
@@ -186,6 +201,20 @@ export async function runWorkerRecoverySupervisorTick(options: {
     }
 
     try {
+      // A host manager reporting an active process is not application readiness.
+      // The new worker must first register its own invocation identity and lease.
+      const latestWorkers = await options.workerRegistry.listWorkers({ now: options.now, limit: 10_000 });
+      const replacement = latestWorkers.find((candidate) =>
+        candidate.workerId === worker.workerId && candidate.instanceId === restart.instanceId);
+      if (!replacement || replacement.state !== "active" || replacement.health !== "healthy") {
+        items.push({
+          ...base,
+          disposition: "replacement_starting",
+          newInstanceId: restart.instanceId,
+          reason: "Host process is running; waiting for the new worker to register a healthy lease.",
+        });
+        continue;
+      }
       await options.workerRegistry.transitionWorker({
         workerId: worker.workerId,
         instanceId: worker.instanceId,

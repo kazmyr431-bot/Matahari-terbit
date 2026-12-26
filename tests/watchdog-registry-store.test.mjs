@@ -173,4 +173,6 @@ test("rejects invalid timestamps, invalid revisions, malformed topology and use 
     topology: duplicate, updatedAt: now, expectedRevision: 0,
   }), TypeError);
   await assert.rejects(env.store.listTopologies(0), RangeError);
+  env.store.close();
+  await assert.rejects(env.store.getTopology("server-a"), /closed/);
 });

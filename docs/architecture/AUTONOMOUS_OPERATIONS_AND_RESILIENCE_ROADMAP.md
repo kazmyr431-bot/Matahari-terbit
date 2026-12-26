@@ -127,7 +127,7 @@
 - زیرگام‌های scheduler تا ۵د-۲ دارای کد و CI موفق روی commit `739b915fa1b20e2233ef765dde84b4c52da21a04` هستند.
 - O0 قرارداد پایه در `src/operations/operational-contracts.ts` و `tests/operational-contracts.test.mjs` پیاده‌سازی شده؛ Domain contract tests، TypeScript typecheck و production build در هر دو CI Push #194 و PR #195 روی commit `b38539554a753b692ce2a490aa7ec63c925e7c79` موفق‌اند. این milestone به معنی وجود health monitor، audit persistence یا policy service اجرایی نیست.
 - ۵د-۳ settlement policy-scoped پیاده‌سازی و در CI تأیید شده است: فقط execution نهایی با project/workflow/version/idempotency/input منطبق پذیرفته می‌شود؛ policy scope مالک بررسی و تغییر وضعیت + audit در یک تراکنش اتمیک ثبت می‌شوند. این milestone احراز هویت، endpoint سرور یا اتصال claimهای واقعی حساب مالک را فراهم نمی‌کند؛ فراخوان باید از مسیر سرور مورداعتماد و پس از احراز هویت انجام شود.
-- O2-1 batch محدود، O2-2 حلقهٔ مدیریت‌شده و O2-3 شامل primitive تمدید lease، heartbeat دوره‌ای و لغو cooperative هنگام رد قطعی تمدید، پیاده‌سازی و در CI تأیید شده‌اند؛ process supervisor، تشخیص قطعی worker مرده، backpressure سراسری و بازیابی پس از restart هنوز باقی‌اند. supervisor مأموریت، مدیر مدل‌ها، هماهنگ‌کنندهٔ آفلاین، دو نگهبان، Wake Controller و تعمیرکار نیز هنوز قابلیت اجرایی تکمیل‌شده نیستند.
+- O2-1 تا O2-5 و O2-6a/O2-6b شامل worker pool، حلقهٔ مدیریت‌شده، heartbeat اجرای occurrence، backpressure محلی SQLite، inventory و assessment lease منقضی، و registry پایدار process incarnation، پیاده‌سازی و در CI تأیید شده‌اند. process supervisor، بازیابی خودکار process پس از restart و هماهنگی چندمیزبانه هنوز باقی‌اند. supervisor مأموریت، مدیر مدل‌ها، هماهنگ‌کنندهٔ آفلاین، دو نگهبان، Wake Controller و تعمیرکار نیز هنوز قابلیت اجرایی تکمیل‌شده نیستند.
 
 
 ## جزئیات زیرگام‌های O2
@@ -186,7 +186,7 @@
 - [x] وضعیت‌های active → stopping → stopped یک‌طرفه‌اند؛ توقف، lease را در همان زمان پایان می‌دهد.
 - [x] گزارش سلامت صرفاً مشاهده‌ای است: active با lease معتبر = healthy؛ active با lease منقضی = suspected_unavailable؛ توقف‌ها جدا نمایش داده می‌شوند.
 - [x] حلقهٔ مدیریت‌شده به‌صورت اختیاری registry را در startup ثبت می‌کند، مستقل از tickها heartbeat می‌فرستد و در shutdown ابتدا stopping، سپس پس از پایان tick جاری stopped ثبت می‌کند.
-- وضعیت: پیاده‌سازی و آزمون‌ها در branch اضافه شده‌اند؛ منتظر CI نهایی هستیم.
+- وضعیت: تکمیل و CI تأییدشده؛ commit `9a51daf41d4d5a49b4a9adaf214517a2f742b112`، Push #301 و PR #302 هر دو موفق شدند؛ Domain tests، TypeScript typecheck و production build در هر دو اجرا سبز هستند.
 - مرز: این capability worker registry/heartbeat و graceful lifecycle است، نه process supervisor. عدم heartbeat علت قطعی مرگ نیست؛ هیچ kill/restart خودکار یا replay رخ نمی‌دهد.
 - محدودیت deployment: SQLite محلی برای یک میزبان مناسب است؛ این زیرگام ادعای worker registry توزیع‌شده، HA چندمیزبانه یا جایگزینی Redis/PostgreSQL را ندارد.
 - الگوی مرجع n8n: queue mode در n8n نقش main را از workerهای اجرا جدا می‌کند، امکان افزودن/حذف worker دارد و برای worker health endpointهای `/healthz` و `/healthz/readiness` را مستند کرده است. طلوع همین تفکیک control/execution و health visibility را با registry پایدار و heartbeat lease-based مستقل طراحی می‌کند؛ نه کد n8n را کپی می‌کند و نه فناوری Redis را بدون نیازسنجی تحمیل می‌کند. مرجع: https://docs.n8n.io/hosting/scaling/queue-mode/ (بخش Worker server و View running workers).

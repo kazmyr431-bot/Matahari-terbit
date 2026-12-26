@@ -573,7 +573,7 @@
 |---|---|---|---|
 | O0 | قرارداد health، event/audit، وضعیت عملیاتی و policy decision | تکمیل‌شده (قرارداد پایه) | `src/operations/operational-contracts.ts` و `tests/operational-contracts.test.mjs`؛ تست قرارداد، typecheck و build در CI Push #194 و PR #195 روی `b38539554a753b692ce2a490aa7ec63c925e7c79` موفق. هنوز زیرساخت اجرایی health monitor/audit store/policy service محسوب نمی‌شود. |
 | O1 | settlement مالک‌مجاز برای reconciliation زیرگام ۵د-۳ | تکمیل‌شده (policy-scoped؛ CI سبز) | تطبیق terminal، مجوز scope مالک، audit اتمیک و آزمون رقابت؛ احراز هویت و route سرور هنوز خارج از دامنه است |
-| O2 | scheduler daemon و worker pool محدود | O2-1 تا O2-5 و O2-6a تکمیل و CI سبز؛ O2-6b ثبت حضور و چرخهٔ عمر worker در انتظار CI | batch محدود، حلقهٔ مدیریت‌شده، heartbeat occurrence و worker، ثبت پایدار process incarnation و ارزیابی lease؛ process supervisor و restart recovery هنوز باقی است |
+| O2 | scheduler daemon و worker pool محدود | O2-1 تا O2-5 و O2-6a تکمیل و CI سبز؛ O2-6b ثبت حضور و چرخهٔ عمر worker تکمیل و CI سبز | batch محدود، حلقهٔ مدیریت‌شده، heartbeat occurrence و worker، ثبت پایدار process incarnation و ارزیابی lease؛ process supervisor و restart recovery هنوز باقی است |
 | O3 | مدیر عملیات و supervisor مأموریت مستقل از session مغز | برنامه‌ریزی‌شده | mission lifecycle و durable supervisor هنوز پیاده‌سازی نشده |
 | O4 | مدیر مدل‌ها، quota/اعتبار، سلامت و failover | برنامه‌ریزی‌شده | registry، policy routing و provider health هنوز پیاده‌سازی نشده |
 | O5 | هماهنگ‌کنندهٔ آفلاین با دسترسی Local-only | برنامه‌ریزی‌شده | مدل محلی و محدودسازی ابزار/داده هنوز پیاده‌سازی نشده |
@@ -684,6 +684,6 @@
 - [x] طبقه‌بندی مشاهده‌ای سلامت به `healthy`، `suspected_unavailable`، `stopping` و `stopped`؛ انقضای lease هرگز به‌تنهایی مرگ process را اثبات نمی‌کند.
 - [x] اتصال اختیاری registry به حلقهٔ managed scheduler: ثبت در startup، heartbeat مستقل حتی بین tickها، و ثبت توقف graceful پس از انتظار برای tick جاری.
 - [x] تست restart پایگاه داده، heartbeat و رد lease منقضی، چند incarnation، انتقال monotonic وضعیت، validation و lifecycle حلقه.
-- وضعیت: پیاده‌سازی و تست‌ها اضافه شده‌اند؛ تا موفقیت Domain tests، TypeScript typecheck و production build در Push و PR همین commit، تکمیل‌شده محسوب نمی‌شود.
+- وضعیت: تکمیل و CI تأییدشده؛ commit `9a51daf41d4d5a49b4a9adaf214517a2f742b112`، Push #301 و PR #302 هر دو موفق شدند؛ Domain tests، TypeScript typecheck و production build در هر دو اجرا سبز هستند.
 - مرز امنیت/ایمنی: registry فقط حضور process را گزارش می‌کند؛ worker مشکوک به قطع ارتباط خودکار kill/restart نمی‌شود و occurrenceهای dispatching هرگز replay نمی‌شوند.
 - محدودیت: adapter فعلی SQLite روی همان میزبان/فایل محلی است؛ برای چند میزبان مستقل، storage مشترک شبکه‌ای یا HA واقعی باید adapter توزیع‌شدهٔ جداگانه طراحی شود.

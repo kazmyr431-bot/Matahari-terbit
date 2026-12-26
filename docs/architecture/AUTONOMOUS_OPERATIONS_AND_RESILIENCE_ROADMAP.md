@@ -90,7 +90,7 @@
 |---|---|---|---|
 | O0 | قراردادهای نسخه‌دار health، event/audit، وضعیت عملیاتی و policy decision | قراردادهای TypeScript و تست‌های امنیتی/انتقال حالت پیاده‌سازی شدند؛ CI Push #194 و PR #195 سبز روی `b38539554a753b692ce2a490aa7ec63c925e7c79` | تکمیل‌شده (قرارداد پایه؛ نه سرویس‌های اجرایی) |
 | O1 | تکمیل reconciliation مجاز occurrence در ۵د-۳ | settlement فقط برای نتیجهٔ terminal تطبیق‌یافته، policy scope مالک، audit اتمیک و concurrency test | تکمیل‌شده (policy-scoped؛ CI سبز) |
-| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، نظارت worker و restart recovery بدون replay مبهم | O2-1 تا O2-5 و O2-6a تا O2-6c تکمیل و CI سبز؛ adapter اجرایی میزبان و recovery چندمیزبانه هنوز باقی‌اند |
+| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، نظارت worker و restart recovery بدون replay مبهم | O2-1 تا O2-6c و O2-7a (Linux systemd adapter) تکمیل و CI سبز؛ watchdog مستقل، backoff پایدار، تشخیص hung process، adapterهای Windows/Android/container و recovery چندمیزبانه/برق باقی‌اند |
 | O3 | مدیر عملیات مستقل از session مغز | mission supervisor، durable queue، checkpoint، timeout و بازیابی مأموریت | برنامه‌ریزی‌شده |
 | O4 | مدیر مدل‌ها و مسیریابی/failover | quota/health/latency/cost، privacy policy، circuit breaker و تست قطع provider | برنامه‌ریزی‌شده |
 | O5 | هماهنگ‌کنندهٔ آفلاین | مدل محلی از پیش آماده، محدودیت Local-only، تست قطع کامل اینترنت | برنامه‌ریزی‌شده |
@@ -218,15 +218,17 @@
 **وضعیت:** تکمیل و CI تأییدشده؛ commit `4295cef29b3673aad1c30903d1feceadac25c32f`، Push #320 و PR #321 هر دو موفق شدند؛ Domain contract tests (۱۱۰ تست)، TypeScript typecheck و production build سبز هستند.
 
 
-## O2-7 — Independent watchdog and host-level recovery (planned; not implemented)
-Goal: make the Operations Manager recoverable during long owner absences, with a 20-day unattended availability target. This is a new stage after O2-6c, not a capability already delivered.
+## O2-7 — Independent watchdog and host-level recovery
 
-1. O2-7a: independent watchdog protocol and failure-domain topology; watchdogs must not run only inside the manager process.
-2. O2-7b: host-specific service adapters for Linux systemd, Windows Service, Android companion/service lifecycle and container orchestrators.
-3. O2-7c: durable restart policy, exponential backoff/jitter, restart budget and crash-loop quarantine.
-4. O2-7d: hung-process detection and OS-level termination only for Toloou-owned isolated process boundaries; preserve evidence and reconcile side effects.
-5. O2-7e: offline coordinator/model runtime with health and capability benchmarks.
-6. O2-7f: second-host/hardware power recovery for full host power-off; same-device software cannot power itself on.
-7. O2-7g: fault-injection and 20-day soak tests for process, host, network, power, storage, model and watchdog failures.
+Goal: make the Operations Manager recoverable during long owner absences, with a 20-day unattended availability target. O2-7 is a multi-part stage; completion of one adapter does not mean the whole watchdog/recovery capability is complete.
+
+1. **O2-7a — Linux systemd worker adapter (implemented; CI-verified):** allowlisted service mapping, OS-level state inspection, safe start-only recovery, systemd invocation identity and healthy replacement registration handshake. Design: `docs/architecture/SYSTEMD_WORKER_PROCESS_CONTROLLER.md`. Commit `b16a24df8c03e0a456f22844957c996845f46a15`; Push #357 and PR #358 (both success; 118 domain tests, typecheck and production build).
+2. **O2-7b — independent watchdog protocol and failure-domain topology (planned):** watchdogs must not run only inside the manager process; define independent host/account/network/power boundaries and owner-rest behavior.
+3. **O2-7c — durable restart policy (planned):** exponential backoff/jitter, restart budget, persisted cooldown and crash-loop quarantine.
+4. **O2-7d — additional host adapters (planned):** Windows Service Control Manager, Android companion/service lifecycle and supported container orchestrators. Each adapter needs its own reference comparison and platform-specific tests.
+5. **O2-7e — hung-process and host health handling (planned):** distinguish process-alive from application-healthy; terminate only Toloou-owned isolated process boundaries under policy, preserve evidence and reconcile side effects.
+6. **O2-7f — offline coordinator/model runtime (planned):** local-only access, health and capability benchmarks, and graceful degradation.
+7. **O2-7g — multi-host and power recovery (planned):** second-host/hardware recovery for full host power-off; same-device software cannot power itself on.
+8. **O2-7h — fault injection and 20-day soak tests (planned):** process, host, network, power, storage, model and watchdog failures.
 
 Acceptance: OS-level observation confirms manager restart; duplicate restart is prevented; hung process is isolated; replacement passes readiness; in-flight work is reconciled; host-off recovery succeeds only where independent hardware/host exists; every action is audited. All items remain planned until code and CI evidence exist.

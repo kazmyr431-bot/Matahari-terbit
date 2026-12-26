@@ -90,7 +90,7 @@
 |---|---|---|---|
 | O0 | قراردادهای نسخه‌دار health، event/audit، وضعیت عملیاتی و policy decision | قراردادهای TypeScript و تست‌های امنیتی/انتقال حالت پیاده‌سازی شدند؛ CI Push #194 و PR #195 سبز روی `b38539554a753b692ce2a490aa7ec63c925e7c79` | تکمیل‌شده (قرارداد پایه؛ نه سرویس‌های اجرایی) |
 | O1 | تکمیل reconciliation مجاز occurrence در ۵د-۳ | settlement فقط برای نتیجهٔ terminal تطبیق‌یافته، policy scope مالک، audit اتمیک و concurrency test | تکمیل‌شده (policy-scoped؛ CI سبز) |
-| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، restart recovery و عدم replay مبهم | O2-1 و O2-2 تکمیل و CI سبز؛ O2-3 primitive تمدید lease در حال پیاده‌سازی |
+| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، restart recovery و عدم replay مبهم | O2-1 تا O2-3 تکمیل و CI سبز؛ O2-4a فهرست‌برداری فقط‌خواندنی leaseهای منقضی در انتظار CI |
 | O3 | مدیر عملیات مستقل از session مغز | mission supervisor، durable queue، checkpoint، timeout و بازیابی مأموریت | برنامه‌ریزی‌شده |
 | O4 | مدیر مدل‌ها و مسیریابی/failover | quota/health/latency/cost، privacy policy، circuit breaker و تست قطع provider | برنامه‌ریزی‌شده |
 | O5 | هماهنگ‌کنندهٔ آفلاین | مدل محلی از پیش آماده، محدودیت Local-only، تست قطع کامل اینترنت | برنامه‌ریزی‌شده |
@@ -144,3 +144,7 @@
 
 - **O2-3c — واکنش به رد قطعی تمدید lease (تکمیل و CI تأییدشده):** خطای `SchedulerStoreConflictError` از خطای موقت ذخیره‌سازی تفکیک می‌شود. رد قطعی تمدید، `AbortSignal` را به durable dispatcher و handlerهای workflow منتقل می‌کند تا اجرای cooperative متوقف و وضعیت اجرای آن `cancelled` ثبت شود؛ خطای موقت فقط گزارش می‌شود و به‌تنهایی موجب لغو کار نمی‌شود.
 - مرز O2-3c: لغو فقط cooperative است؛ handler یا side effect خارجی که به AbortSignal واکنش نشان ندهد، به‌زور متوقف نمی‌شود. نتیجهٔ مبهم همچنان نیازمند reconciliation است؛ heartbeat به‌تنهایی process supervisor یا بازیابی پس از crash نیست. Domain tests، TypeScript typecheck و production build در Push #246 و PR #247 روی commit `e9bc628229bef67a1a3d723dbb56e7e1542ecbb8` موفق شدند.
+
+
+- **O2-4a — فهرست‌برداری فقط‌خواندنی leaseهای منقضی (پیاده‌سازی‌شده؛ CI در انتظار):** متد listExpiredOccurrences در مرز SchedulerStore و adapter SQLite، occurrenceهای فعال claimed و dispatching با lease منقضی‌شده را بر اساس زمان انقضا مرتب و با limit برمی‌گرداند. این عملیات هیچ stateای را تغییر نمی‌دهد و برای ساخت مرحله‌ای worker supervisor/health inspector دادهٔ مشاهده‌ای فراهم می‌کند.
+- مرز O2-4a: lease منقضی فقط نشان‌دهندهٔ از دست رفتن تمدید در مهلت است، نه اثبات مرگ فرایند یا نبود side effect. reclaim کردن claim و quarantine کردن dispatch مبهم همچنان فقط از مسیر قواعد اتمیک موجود انجام می‌شود؛ این زیرگام به‌تنهایی supervisor یا recovery نیست.

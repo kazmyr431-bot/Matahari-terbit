@@ -609,5 +609,5 @@
 - [x] اتصال heartbeat دوره‌ای به هر dispatch فعال worker pool با فاصلهٔ پیش‌فرض یک‌سوم lease و امکان تنظیم محدودتر برای آزمون/محیط.
 - [x] جلوگیری از heartbeat هم‌زمان برای یک occurrence؛ پاک‌سازی timer در پایان dispatch و انتظار برای تمدید در حال اجرا.
 - [x] گزارش خطای heartbeat بدون جعل نتیجهٔ dispatch یا replay خودکار.
-- [ ] این زیرگام پس از عبور Domain tests، TypeScript typecheck، build و هر دو CI Push/PR تکمیل و تأییدشده محسوب می‌شود.
+- [x] Domain tests، TypeScript typecheck و production build در CI Push #242 و PR #243 روی commit `103be688fbe83ad23fc0771de9a03e170c5d08a6` موفق شدند؛ زیرگام O2-3 تأییدشده است.
 - [ ] تشخیص worker مرده، process supervisor، backpressure سراسری و restart recovery در زیرگام‌های بعدی باقی می‌مانند.

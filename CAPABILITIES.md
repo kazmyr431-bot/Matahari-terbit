@@ -594,13 +594,12 @@
 - محدودیت: توقف graceful اجرای جاری را لغو اجباری نمی‌کند؛ handlerها و side effect خارجی باید طبق قرارداد خود خاتمه یابند یا reconciliation شوند. این حلقه به‌تنهایی daemon چندمیزبانه یا watchdog نیست.
 
 
-## زیرگام O2-3a — primitive تمدید lease <در انتظار CI>
+## زیرگام O2-3a — primitive تمدید lease (تکمیل و CI تأییدشده)
 
 - [x] افزودن قرارداد تمدید lease برای occurrence فعال.
 - [x] تمدید اتمیک و فقط توسط worker مالک در وضعیت‌های claimed/dispatching.
 - [x] رد تمدید lease منقضی، worker نامعتبر و وضعیت نهایی.
-- [ ] اتصال heartbeat دوره‌ای به worker pool هنوز انجام نشده است.
-- [ ] آزمون‌ها، typecheck، build و CI برای این زیرگام در انتظار تأیید هستند.
+- [x] اتصال heartbeat دوره‌ای به worker pool در زیرگام O2-3b تکمیل و CI تأیید شد.
 
 
 ## وضعیت اجرایی زیرگام O2-3 — تمدید lease و heartbeat worker pool
@@ -619,5 +618,5 @@
 - [x] ارسال AbortSignal از worker pool به dispatcher و durable workflow runner هنگام رد قطعی تمدید.
 - [x] handlerهای cooperative می‌توانند با دریافت signal متوقف شوند؛ وضعیت durable اجرای لغوشده به‌صورت `cancelled` ذخیره می‌شود.
 - [x] خطای موقت heartbeat به‌تنهایی اجرای workflow را لغو نمی‌کند.
-- [ ] تکمیل این زیرگام منوط به موفقیت Domain tests، TypeScript typecheck، build و CI Push/PR است.
+- [x] Domain tests، TypeScript typecheck و production build در CI Push #246 و PR #247 روی commit `e9bc628229bef67a1a3d723dbb56e7e1542ecbb8` موفق شدند؛ O2-3c تکمیل و CI تأییدشده است.
 - محدودیت: handler غیرهمکار یا side effect خارجی به‌زور متوقف نمی‌شود؛ supervisor، تشخیص worker مرده و recovery پس از crash هنوز باقی‌اند.

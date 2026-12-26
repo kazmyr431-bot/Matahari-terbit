@@ -560,7 +560,7 @@
 |---|---|---|---|
 | O0 | قرارداد health، event/audit، وضعیت عملیاتی و policy decision | تکمیل‌شده (قرارداد پایه) | `src/operations/operational-contracts.ts` و `tests/operational-contracts.test.mjs`؛ تست قرارداد، typecheck و build در CI Push #194 و PR #195 روی `b38539554a753b692ce2a490aa7ec63c925e7c79` موفق. هنوز زیرساخت اجرایی health monitor/audit store/policy service محسوب نمی‌شود. |
 | O1 | settlement مالک‌مجاز برای reconciliation زیرگام ۵د-۳ | تکمیل‌شده (policy-scoped؛ CI سبز) | تطبیق terminal، مجوز scope مالک، audit اتمیک و آزمون رقابت؛ احراز هویت و route سرور هنوز خارج از دامنه است |
-| O2 | scheduler daemon و worker pool محدود | در حال اجرا؛ O2-1 تکمیل‌شده و CI سبز | batch یک‌باره با سقف concurrency و dispatch پایدار؛ daemon، heartbeat، backpressure سراسری و graceful shutdown هنوز باقی است |
+| O2 | scheduler daemon و worker pool محدود | در حال اجرا؛ O2-1 تکمیل‌شده و O2-2 پیاده‌سازی‌شده، منتظر CI | batch محدود و حلقهٔ lifecycle-managed با tickهای ترتیبی؛ heartbeat، backpressure سراسری و restart recovery هنوز باقی است |
 | O3 | مدیر عملیات و supervisor مأموریت مستقل از session مغز | برنامه‌ریزی‌شده | mission lifecycle و durable supervisor هنوز پیاده‌سازی نشده |
 | O4 | مدیر مدل‌ها، quota/اعتبار، سلامت و failover | برنامه‌ریزی‌شده | registry، policy routing و provider health هنوز پیاده‌سازی نشده |
 | O5 | هماهنگ‌کنندهٔ آفلاین با دسترسی Local-only | برنامه‌ریزی‌شده | مدل محلی و محدودسازی ابزار/داده هنوز پیاده‌سازی نشده |
@@ -581,3 +581,13 @@
 - نرم‌افزار روی گوشی/میزبان خاموش یا بدون برق قادر به روشن‌کردن همان سخت‌افزار نیست؛ مسیر بیداری مستقل باید جداگانه طراحی و آزمایش شود.
 - نتیجهٔ نامعلوم side effect خارجی replay خودکار نمی‌شود؛ idempotency و reconciliation لازم است و exactly-once تضمین نمی‌شود.
 - اقدام مالی، قرارداد الزام‌آور، انتشار عمومی، دسترسی ممتاز و تغییر policy تابع سقف اختیار و approval gate مالک است.
+
+
+## وضعیت اجرایی زیرگام O2-2 — حلقهٔ زمان‌بندی مدیریت‌شده
+
+- [x] افزودن lifecycle مشخص `running/stopping/stopped` برای حلقهٔ scheduler.
+- [x] اجرای فوری tick نخست و زمان‌بندی tick بعدی پس از پایان tick قبلی؛ tickها هم‌پوشانی ندارند.
+- [x] توقف امن: جلوگیری از زمان‌بندی tickهای تازه و انتظار برای پایان tick جاری.
+- [x] گزارش خطای tick از طریق callback؛ خطای گذرای tick یا callback گزارش خطا، خود حلقه را متوقف نمی‌کند.
+- [ ] heartbeat، backpressure سراسری، shutdown میزبان/فرایند با supervisor و restart recovery هنوز پیاده‌سازی نشده‌اند.
+- محدودیت: توقف graceful اجرای جاری را لغو اجباری نمی‌کند؛ handlerها و side effect خارجی باید طبق قرارداد خود خاتمه یابند یا reconciliation شوند. این حلقه به‌تنهایی daemon چندمیزبانه یا watchdog نیست.

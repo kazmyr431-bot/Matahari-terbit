@@ -90,7 +90,7 @@
 |---|---|---|---|
 | O0 | قراردادهای نسخه‌دار health، event/audit، وضعیت عملیاتی و policy decision | قراردادهای TypeScript و تست‌های امنیتی/انتقال حالت پیاده‌سازی شدند؛ CI Push #194 و PR #195 سبز روی `b38539554a753b692ce2a490aa7ec63c925e7c79` | تکمیل‌شده (قرارداد پایه؛ نه سرویس‌های اجرایی) |
 | O1 | تکمیل reconciliation مجاز occurrence در ۵د-۳ | settlement فقط برای نتیجهٔ terminal تطبیق‌یافته، policy scope مالک، audit اتمیک و concurrency test | تکمیل‌شده (policy-scoped؛ CI سبز) |
-| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، restart recovery و عدم replay مبهم | O2-1 تا O2-4b تکمیل و CI سبز؛ O2-5 پیاده‌سازی شده و منتظر CI است |
+| O2 | scheduler daemon و worker pool محدود | lease، heartbeat، backpressure، graceful shutdown، نظارت worker و restart recovery بدون replay مبهم | O2-1 تا O2-5 تکمیل و CI سبز؛ O2-6a بازرسی read-only leaseهای منقضی در انتظار CI |
 | O3 | مدیر عملیات مستقل از session مغز | mission supervisor، durable queue، checkpoint، timeout و بازیابی مأموریت | برنامه‌ریزی‌شده |
 | O4 | مدیر مدل‌ها و مسیریابی/failover | quota/health/latency/cost، privacy policy، circuit breaker و تست قطع provider | برنامه‌ریزی‌شده |
 | O5 | هماهنگ‌کنندهٔ آفلاین | مدل محلی از پیش آماده، محدودیت Local-only، تست قطع کامل اینترنت | برنامه‌ریزی‌شده |
@@ -134,7 +134,7 @@
 
 - **O2-1 — batch محدود:** `runSchedulerWorkerPoolTick` claimها را تا سقف concurrency می‌گیرد و از dispatcher پایدار استفاده می‌کند؛ یک فراخوانی یک‌باره است و daemon نیست. تکمیل و CI-تأییدشده روی commit `d669700e729d350f1af7890811cec19a8a1c5748` (Push #214 و PR #215).
 - **O2-2 — حلقهٔ lifecycle-managed (تکمیل و CI-تأییدشده):** `startManagedSchedulerLoop` نخستین tick را اجرا می‌کند، tickها را بدون هم‌پوشانی و با فاصله پس از پایان هر tick زمان‌بندی می‌کند، خطای گذرا را گزارش می‌دهد و در `stop()` زمان‌بندی بعدی را متوقف کرده و منتظر tick جاری می‌ماند. Domain tests، typecheck و build در Push #228 و PR #229 روی commit `7058d35ea92af45c136bb0c2f88532e157bfee40` موفق شدند.
-- مرز O2-2: لغو اجباری handler یا side effect انجام نمی‌دهد؛ توقف آن graceful است. heartbeat، supervisor فرایند و بازیابی پس از restart هنوز زیرگام‌های بعدی‌اند؛ backpressure سراسری در O2-5 پیاده‌سازی شده و منتظر CI است.
+- مرز O2-2: لغو اجباری handler یا side effect انجام نمی‌دهد؛ توقف آن graceful است. heartbeat در O2-3، backpressure محلی SQLite در O2-5 تکمیل شده‌اند؛ supervisor فرایند و بازیابی پس از restart هنوز زیرگام‌های بعدی‌اند.
 
 - **O2-3a — primitive تمدید lease (تکمیل و CI تأییدشده):** عملیات اتمیک و owner-scoped برای تمدید lease مربوط به occurrence فعال در وضعیت‌های `claimed` و `dispatching`. lease منقضی، worker اشتباه و occurrence نهایی قابل تمدید نیستند.
 - **O2-3b — heartbeat در worker pool (تکمیل و CI تأییدشده):** هر dispatch فعال یک heartbeat زمان‌بندی‌شده با فاصلهٔ پیش‌فرض یک‌سوم lease دارد؛ تمدیدها برای هر occurrence مستقل‌اند، هم‌پوشانی heartbeat یک occurrence جلوگیری می‌شود و در پایان dispatch timer پاک و تمدید در حال اجرا await می‌شود. شکست تمدید به‌صورت `heartbeatError` گزارش می‌شود، اما dispatch را به replay خودکار یا وضعیت terminal ساختگی تبدیل نمی‌کند.
@@ -165,3 +165,14 @@
 - امنیت: تغییر این سقف باید از مسیر server-side مورداعتماد و با مجوز مالک انجام شود؛ این زیرگام endpoint احراز هویت یا پنل مدیریتی اضافه نمی‌کند.
 - الگوهای بررسی‌شده: [BullMQ Global Concurrency](https://docs.bullmq.io/guide/queues/global-concurrency) سقف مشترک بین workerها را از concurrency محلی جدا می‌کند؛ [Temporal Task Queues](https://docs.temporal.io/task-queue) دریافت task را به ظرفیت آزاد worker پیوند می‌دهد؛ [SQLite Isolation](https://www.sqlite.org/isolation.html) تراکنش‌های serializable و تک‌نویسنده را توضیح می‌دهد و [SQLite WAL](https://www.sqlite.org/wal.html) تصریح می‌کند WAL برای چند میزبان/فایل‌سیستم شبکه‌ای مناسب نیست. طراحی طلوع این الگوها را با قرارداد مستقل و تراکنش SQLite خود پیاده می‌کند و کدی از پروژه‌ها کپی نشده است.
 
+
+
+## زیرگام O2-6a — بازرسی supervisor برای leaseهای منقضی (فقط‌خواندنی)
+
+- [x] افزودن `inspectExpiredSchedulerLeases` در `src/scheduler/expired-lease-supervisor.ts`؛ این تابع inventory پایدار O2-4a را با طبقه‌بندی خالص O2-4b ترکیب می‌کند.
+- [x] ارائهٔ گزارش محدود با شمار نامزدهای `claim_recovery_candidate` و `dispatch_reconciliation_candidate`، جزئیات occurrence و خلاصهٔ هر worker شامل تعداد و قدیمی‌ترین انقضای lease.
+- [x] اعتبارسنجی timestamp canonical UTC و limit در بازهٔ ۱ تا ۱۰٬۰۰۰؛ خروجی workerها بر اساس شناسه مرتب می‌شود.
+- [x] تست‌های گزارش خالی، گروه‌بندی چند worker، تفکیک مسیرها، انتقال limit و ورودی نامعتبر اضافه شدند.
+- وضعیت: کد و تست اضافه شده‌اند؛ منتظر CI نهایی هستیم و هنوز تکمیل‌شده اعلام نمی‌شود.
+- مرز ایمنی: inspection فقط‌خواندنی است؛ نه مرگ process را اثبات می‌کند و نه state را تغییر می‌دهد. reclaim فقط از claim اتمیک، و dispatch مبهم فقط از reconciliation موجود قابل پیگیری است؛ replay کورکورانه ممنوع است.
+- محدودیت: هنوز worker registry/heartbeat مستقل، process supervisor، توقف/راه‌اندازی مجدد process، تشخیص میزبان خاموش یا recovery پس از restart پیاده‌سازی نشده است.

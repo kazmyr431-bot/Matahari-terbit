@@ -573,7 +573,7 @@
 |---|---|---|---|
 | O0 | قرارداد health، event/audit، وضعیت عملیاتی و policy decision | تکمیل‌شده (قرارداد پایه) | `src/operations/operational-contracts.ts` و `tests/operational-contracts.test.mjs`؛ تست قرارداد، typecheck و build در CI Push #194 و PR #195 روی `b38539554a753b692ce2a490aa7ec63c925e7c79` موفق. هنوز زیرساخت اجرایی health monitor/audit store/policy service محسوب نمی‌شود. |
 | O1 | settlement مالک‌مجاز برای reconciliation زیرگام ۵د-۳ | تکمیل‌شده (policy-scoped؛ CI سبز) | تطبیق terminal، مجوز scope مالک، audit اتمیک و آزمون رقابت؛ احراز هویت و route سرور هنوز خارج از دامنه است |
-| O2 | scheduler daemon و worker pool محدود | در حال اجرا؛ O2-1 تکمیل‌شده و O2-2 تکمیل‌شده و CI سبز | batch محدود و حلقهٔ lifecycle-managed با tickهای ترتیبی؛ heartbeat، backpressure سراسری و restart recovery هنوز باقی است |
+| O2 | scheduler daemon و worker pool محدود | O2-1 تا O2-5 تکمیل و CI سبز؛ O2-6a بازرسی read-only leaseهای منقضی در انتظار CI | batch محدود، حلقهٔ مدیریت‌شده، heartbeat، ارزیابی lease منقضی و backpressure SQLite محلی؛ supervisor فرایند و restart recovery هنوز باقی است |
 | O3 | مدیر عملیات و supervisor مأموریت مستقل از session مغز | برنامه‌ریزی‌شده | mission lifecycle و durable supervisor هنوز پیاده‌سازی نشده |
 | O4 | مدیر مدل‌ها، quota/اعتبار، سلامت و failover | برنامه‌ریزی‌شده | registry، policy routing و provider health هنوز پیاده‌سازی نشده |
 | O5 | هماهنگ‌کنندهٔ آفلاین با دسترسی Local-only | برنامه‌ریزی‌شده | مدل محلی و محدودسازی ابزار/داده هنوز پیاده‌سازی نشده |
@@ -664,3 +664,14 @@
 - امنیت: تغییر این سقف باید از مسیر server-side مورداعتماد و با مجوز مالک انجام شود؛ این زیرگام endpoint احراز هویت یا پنل مدیریتی اضافه نمی‌کند.
 
 
+
+
+## زیرگام O2-6a — بازرسی supervisor برای leaseهای منقضی (فقط‌خواندنی)
+
+- [x] افزودن `inspectExpiredSchedulerLeases` برای ترکیب inventory پایدار O2-4a با ارزیابی خالص O2-4b.
+- [x] تولید گزارش محدود و قطعی شامل تعداد نامزدهای بازیابی claim و reconciliation dispatch، فهرست occurrenceها و خلاصهٔ تجمیعی به تفکیک worker.
+- [x] اعتبارسنجی زمان UTC و سقف inventory؛ ترتیب خلاصهٔ workerها قطعی است.
+- [x] آزمون گزارش خالی، گروه‌بندی چند worker، تفکیک وضعیت‌ها، انتقال limit و رد ورودی نامعتبر.
+- وضعیت: کد و آزمون‌ها اضافه شده‌اند؛ تا اجرای موفق Domain tests، typecheck و build در CI تکمیل‌شده محسوب نمی‌شود.
+- مرز ایمنی: این بازرسی فقط snapshot مشاهده‌ای است؛ انقضای lease اثبات مرگ process نیست. هیچ worker متوقف، claim بازیابی، dispatch قرنطینه، execution settle یا کاری replay نمی‌شود. هر اقدام بعدی باید از مسیر اتمیک store و reconciliation موجود انجام شود.
+- محدودیت: این زیرگام process registry، heartbeat مستقل worker، تشخیص قطعی process، process supervisor، restart recovery یا مانیتورینگ میزبان ایجاد نمی‌کند. این‌ها در زیرگام‌های بعدی باقی می‌مانند.
